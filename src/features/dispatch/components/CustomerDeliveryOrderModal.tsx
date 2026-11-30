@@ -49,6 +49,12 @@ const CustomerDeliveryOrderModal = ({
       customer.customerNumber?.toLowerCase().includes(search)
     );
   });
+
+  // Close customer dropdown whenever region changes
+  useEffect(() => {
+    setShowCustomerDropdown(false);
+    setCustomerSearch("");
+  }, [modal.selectedRegionId]);
   // ==========================================
   // LOAD EDIT DATA
   // ==========================================
@@ -124,7 +130,49 @@ const CustomerDeliveryOrderModal = ({
   }, [show, editDeliverySheet]);
 
   // ==========================================
+  // SET REGION IN EDIT MODE
+  // ==========================================
+
+  useEffect(() => {
+    if (!show || !editDeliverySheet || modal.regions.length === 0) {
+      return;
+    }
+
+    const editRegionId = Number(
+      editDeliverySheet.regionId ?? editDeliverySheet.region?.id ?? 0,
+    );
+
+    const editRegionName =
+      editDeliverySheet.regionName ??
+      editDeliverySheet.region?.regionName ??
+      "";
+
+    const selectedRegion = editRegionId
+      ? modal.regions.find((region) => Number(region.id) === editRegionId)
+      : modal.regions.find(
+          (region) =>
+            region.regionName.trim().toLowerCase() ===
+            editRegionName.trim().toLowerCase(),
+        );
+
+    if (selectedRegion) {
+      console.log("EDIT REGION FOUND:", selectedRegion);
+
+      modal.setSelectedRegionId(selectedRegion.id);
+    } else {
+      console.warn(
+        "Region not found in Edit Delivery Sheet:",
+        editDeliverySheet,
+      );
+    }
+  }, [show, editDeliverySheet, modal.regions]);
+
+  // ==========================================
   // SET CUSTOMER + SERVICE TYPE
+  // ==========================================
+
+  // ==========================================
+  // SET CUSTOMER + SERVICE TYPE IN EDIT MODE
   // ==========================================
 
   useEffect(() => {
@@ -138,19 +186,31 @@ const CustomerDeliveryOrderModal = ({
     // CUSTOMER
     // ==========================================
 
-    const customerName = firstCasing?.customerName;
+    const customerName = firstCasing?.customerName ?? "";
 
-    if (customerName && modal.customers.length > 0) {
+    const customerNumber =
+      firstCasing?.customerNumber ?? editDeliverySheet.customerNumber ?? "";
+
+    // Display customer name immediately
+    if (customerName) {
+      setCustomerSearch(customerName);
+    }
+
+    // Match customer after region-based API completes
+    if (modal.customers.length > 0) {
       const customer = modal.customers.find(
-        (item: any) =>
+        (item) =>
+          (customerNumber && item.customerNumber === customerNumber) ||
           item.customerName?.trim().toLowerCase() ===
-          customerName.trim().toLowerCase(),
+            customerName.trim().toLowerCase(),
       );
 
       if (customer) {
-        console.log("EDIT CUSTOMER:", customer);
+        console.log("EDIT CUSTOMER FOUND:", customer);
 
         modal.setSelectedCustomerId(customer.customerNumber);
+
+        setCustomerSearch(customer.customerName);
       }
     }
 
@@ -163,14 +223,12 @@ const CustomerDeliveryOrderModal = ({
 
     if (serviceName && modal.serviceTypes.length > 0) {
       const service = modal.serviceTypes.find(
-        (item: any) =>
+        (item) =>
           item.serviceTypeName?.trim().toLowerCase() ===
           serviceName.trim().toLowerCase(),
       );
 
       if (service) {
-        console.log("EDIT SERVICE TYPE:", service);
-
         modal.setServiceType(service.serviceTypeId.toString());
       }
     }
@@ -487,35 +545,74 @@ const CustomerDeliveryOrderModal = ({
                     />
                   </div>
 
-                  {/* CUSTOMER */}
-
-                  {/* CUSTOMER SEARCHABLE DROPDOWN */}
+                  {/* REGION */}
 
                   <div className="mt-2">
-                    <label>Customer Name</label>
+                    <label className="form-label">Region</label>
+
+                    <select
+                      className="form-select"
+                      value={modal.selectedRegionId ?? ""}
+                      disabled={modal.loadingRegions}
+                      onChange={(e) => {
+                        const regionId = e.target.value
+                          ? Number(e.target.value)
+                          : null;
+
+                        modal.setSelectedRegionId(regionId);
+                      }}
+                    >
+                      <option value="">
+                        {modal.loadingRegions
+                          ? "Loading Regions..."
+                          : "-- Select Region --"}
+                      </option>
+
+                      {modal.regions.map((region) => (
+                        <option key={region.id} value={region.id}>
+                          {region.regionName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* CUSTOMER NAME - SEARCHABLE */}
+
+                  <div className="mt-2">
+                    <label className="form-label">Customer Name</label>
 
                     <div className="position-relative">
                       <input
                         type="text"
                         className="form-control"
                         placeholder={
-                          modal.loadingCustomers
-                            ? "Loading Customers..."
-                            : "Search customer name or number..."
+                          !modal.selectedRegionId
+                            ? "Please select region first"
+                            : modal.loadingCustomers
+                              ? "Loading customers..."
+                              : "Click to select or search customer..."
                         }
                         value={
                           customerSearch ||
                           modal.selectedCustomer?.customerName ||
                           ""
                         }
-                        disabled={modal.loadingCustomers || !!editDeliverySheet}
-                        onFocus={() => setShowCustomerDropdown(true)}
+                        disabled={
+                          !modal.selectedRegionId ||
+                          modal.loadingCustomers ||
+                          !!editDeliverySheet
+                        }
+                        onClick={() => {
+                          if (
+                            !modal.loadingCustomers &&
+                            modal.selectedRegionId
+                          ) {
+                            setShowCustomerDropdown(true);
+                          }
+                        }}
                         onChange={(e) => {
                           setCustomerSearch(e.target.value);
-
-                          // Clear previous selection when searching again
                           modal.setSelectedCustomerId("");
-
                           setShowCustomerDropdown(true);
                         }}
                         onKeyDown={(e) => {
@@ -526,6 +623,7 @@ const CustomerDeliveryOrderModal = ({
                       />
 
                       {showCustomerDropdown &&
+                        modal.selectedRegionId &&
                         !modal.loadingCustomers &&
                         !editDeliverySheet && (
                           <div
@@ -549,7 +647,6 @@ const CustomerDeliveryOrderModal = ({
                                     );
 
                                     setCustomerSearch(customer.customerName);
-
                                     setShowCustomerDropdown(false);
                                   }}
                                 >
@@ -572,9 +669,7 @@ const CustomerDeliveryOrderModal = ({
                     </div>
 
                     {modal.loadingCustomers && (
-                      <small className="text-muted">
-                        Loading all customers...
-                      </small>
+                      <small className="text-muted">Loading customers...</small>
                     )}
                   </div>
 

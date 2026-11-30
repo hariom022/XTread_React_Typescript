@@ -8,6 +8,7 @@ import type {
   CourierService,
   CourierDriver,
   CourierVehicle,
+  Region
 } from "../type/dispatch.types";
 
 import dispatchServiceApi from "../service/dispatchServiceApi";
@@ -34,6 +35,74 @@ const useCustomerDeliveryOrderModal = (
   );
   const [vehicles, setVehicles] = useState<CourierVehicle[]>([]);
   const [loadingVehicles, setLoadingVehicles] = useState(false);
+
+  // ==========================================
+// REGION
+// ==========================================
+
+const [regions, setRegions] = useState<Region[]>([]);
+
+const [selectedRegionId, setSelectedRegionId] =
+  useState<number | null>(null);
+
+const [loadingRegions, setLoadingRegions] = useState(false);
+
+// ==========================================
+// GET REGIONS
+// ==========================================
+
+const getRegions = async () => {
+  try {
+    setLoadingRegions(true);
+
+    const response = await dispatchServiceApi.getRegions();
+
+    console.log("Regions API Response:", response.data);
+
+    if (response.data?.success) {
+      setRegions(
+        Array.isArray(response.data.data)
+          ? response.data.data
+          : []
+      );
+    } else {
+      setRegions([]);
+    }
+  } catch (error) {
+    console.error("Error fetching regions:", error);
+    setRegions([]);
+  } finally {
+    setLoadingRegions(false);
+  }
+};
+
+// ==========================================
+// GET CUSTOMERS BY REGION
+// ==========================================
+
+const getCustomers = async (regionId: number) => {
+  try {
+    setLoadingCustomers(true);
+
+    const response =
+      await dispatchServiceApi.getCustomerName(regionId);
+
+    console.log("Customers API Response:", response.data);
+
+    if (response.data?.success) {
+      const items = response.data?.data?.items ?? [];
+
+      setCustomers(Array.isArray(items) ? items : []);
+    } else {
+      setCustomers([]);
+    }
+  } catch (error) {
+    console.error("Error fetching customers:", error);
+    setCustomers([]);
+  } finally {
+    setLoadingCustomers(false);
+  }
+};
   // ==========================================
   // GET COURIER SERVICES
   // ==========================================
@@ -441,30 +510,30 @@ const useCustomerDeliveryOrderModal = (
   // GET ALL CUSTOMERS
   // ==========================================
 
-  const getCustomers = async () => {
-    try {
-      setLoadingCustomers(true);
+  // const getCustomers = async () => {
+  //   try {
+  //     setLoadingCustomers(true);
 
-      const response = await dispatchServiceApi.getCustomerName();
+  //     const response = await dispatchServiceApi.getCustomerName();
 
-      console.log("Customers API Response:", response.data);
+  //     console.log("Customers API Response:", response.data);
 
-      if (response.data?.success) {
-        const customerList = response.data?.data?.items ?? [];
+  //     if (response.data?.success) {
+  //       const customerList = response.data?.data?.items ?? [];
 
-        setCustomers(Array.isArray(customerList) ? customerList : []);
+  //       setCustomers(Array.isArray(customerList) ? customerList : []);
 
-        console.log("Total Customers:", customerList.length);
-      } else {
-        setCustomers([]);
-      }
-    } catch (error) {
-      console.error("Error fetching customers:", error);
-      setCustomers([]);
-    } finally {
-      setLoadingCustomers(false);
-    }
-  };
+  //       console.log("Total Customers:", customerList.length);
+  //     } else {
+  //       setCustomers([]);
+  //     }
+  //   } catch (error) {
+  //     console.error("Error fetching customers:", error);
+  //     setCustomers([]);
+  //   } finally {
+  //     setLoadingCustomers(false);
+  //   }
+  // };
 
   // ==========================================
   // GET SERVICE TYPES
@@ -564,13 +633,28 @@ const useCustomerDeliveryOrderModal = (
   // ==========================================
 
   useEffect(() => {
-    getCustomers();
+     getRegions();
 
     getServiceTypes();
 
     getApprovedCasingsFromQC();
   }, []);
 
+  // ==========================================
+// LOAD CUSTOMERS WHEN REGION CHANGES
+// ==========================================
+
+useEffect(() => {
+  setCustomers([]);
+  setSelectedCustomerId("");
+  setAvailableCasings([]);
+
+  if (!selectedRegionId) {
+    return;
+  }
+
+  getCustomers(selectedRegionId);
+}, [selectedRegionId]);
   // ==========================================
   // SELECTED CUSTOMER
   // ==========================================
@@ -591,44 +675,64 @@ const useCustomerDeliveryOrderModal = (
   // FILTER LEFT TABLE
   // ==========================================
 
-  useEffect(() => {
-    if (!selectedCustomer || !selectedServiceType) {
-      setAvailableCasings([]);
 
-      return;
-    }
+useEffect(() => {
+  // Customer name from dropdown OR existing edit casing
+  const customerName = (
+    selectedCustomer?.customerName ||
+    selectedCasings[0]?.customerName ||
+    ""
+  ).trim().toLowerCase();
 
-    const customerName = selectedCustomer.customerName?.trim().toLowerCase();
+  // Service type from dropdown OR existing edit casing
+  const serviceTypeName = (
+    selectedServiceType?.serviceTypeName ||
+    selectedCasings[0]?.service ||
+    ""
+  ).trim().toLowerCase();
 
-    const serviceTypeName = selectedServiceType.serviceTypeName
-      ?.trim()
-      .toLowerCase();
+  if (!customerName || !serviceTypeName) {
+    setAvailableCasings([]);
+    return;
+  }
 
-    const filteredCasings = batchCasings.filter((casing) => {
-      const casingCustomerName = casing.customerName?.trim().toLowerCase();
+  const filteredCasings = batchCasings.filter((casing) => {
+    const casingCustomerName =
+      casing.customerName?.trim().toLowerCase() || "";
 
-      const casingServiceType = casing.service?.trim().toLowerCase();
+    const casingServiceType =
+      casing.service?.trim().toLowerCase() || "";
 
-      const alreadySelected = selectedCasings.some(
-        (selected) => selected.orderCasingId === casing.orderCasingId,
-      );
+    const alreadySelected = selectedCasings.some(
+      (selected) =>
+        selected.orderCasingId === casing.orderCasingId
+    );
 
-      return (
-        casingCustomerName === customerName &&
-        casingServiceType === serviceTypeName &&
-        !alreadySelected
-      );
-    });
+    return (
+      casingCustomerName === customerName &&
+      casingServiceType === serviceTypeName &&
+      !alreadySelected
+    );
+  });
 
-    setAvailableCasings(filteredCasings);
-  }, [
-    selectedCustomer,
-    selectedCustomerId,
-    selectedServiceType,
-    serviceType,
-    batchCasings,
+  console.log("EDIT/CUSTOMER CASING FILTER:", {
+    customerName,
+    serviceTypeName,
+    totalQCCasings: batchCasings.length,
+    filteredCasings,
     selectedCasings,
-  ]);
+  });
+
+  setAvailableCasings(filteredCasings);
+}, [
+  selectedCustomer,
+  selectedCustomerId,
+  selectedServiceType,
+  serviceType,
+  batchCasings,
+  selectedCasings,
+]);
+
 
   // ==========================================
   // ADD CASING
@@ -785,7 +889,9 @@ const useCustomerDeliveryOrderModal = (
     setSelectedCustomerId("");
 
     setServiceType("");
-
+    setSelectedRegionId(null);
+    setSelectedCustomerId("");
+    setCustomers([]);
     setAvailableCasings([]);
 
     setSelectedCasings([]);
@@ -872,6 +978,12 @@ const useCustomerDeliveryOrderModal = (
     dispatchTeam,
     vehicles,
     loadingVehicles,
+
+    // REGION
+regions,
+selectedRegionId,
+setSelectedRegionId,
+loadingRegions,
   };
 };
 

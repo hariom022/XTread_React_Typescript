@@ -202,3 +202,15 @@ export interface CourierDriver {
   contactNumber: string;
   isActive: boolean;
 }
+
+export interface Region {
+  id: number;
+  regionName: string;
+  regionInitial: string;
+}
+
+export interface RegionsResponse {
+  success: boolean;
+  data: Region[];
+  error: string | null;
+}

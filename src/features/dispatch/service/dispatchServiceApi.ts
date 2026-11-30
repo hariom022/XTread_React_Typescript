@@ -27,51 +27,6 @@ const dispatchServiceApi = {
   saveCourier: (payload: AddCourierPayload, courierServiceId: number) =>
     api.post(`/courier-services/${courierServiceId}/vehicles`, payload),
 
-  /**Get Customers */
-  // getCustomerName: () => api.get(`/customers`),
-  /** Get All Customers */
-  /** Get All Customers with Pagination */
-  getCustomerName: async () => {
-    const pageSize = 100;
-    let pageNumber = 1;
-    let allCustomers: any[] = [];
-    let totalPages = 1;
-
-    do {
-      const response = await api.get("/customers", {
-        params: {
-          pageNumber,
-          pageSize,
-        },
-      });
-
-      const data = response.data?.data;
-
-      if (response.data?.success === false) {
-        throw new Error("Failed to fetch customers");
-      }
-
-      const items = Array.isArray(data?.items) ? data.items : [];
-
-      allCustomers = [...allCustomers, ...items];
-
-      totalPages = Number(data?.totalPages ?? 1);
-      pageNumber++;
-    } while (pageNumber <= totalPages);
-
-    console.log("All Customers Loaded:", allCustomers);
-
-    // Return structure expected by the existing hook
-    return {
-      data: {
-        success: true,
-        data: {
-          items: allCustomers,
-        },
-      },
-    };
-  },
-
   /**Get Service Type */
   getServiceTypeName: () => api.get(`/service-types`),
 
@@ -128,5 +83,50 @@ const dispatchServiceApi = {
   /** GET Drivers by Courier Service */
   getDriversByCourierServiceId: (courierServiceId: number) =>
     api.get(`/drivers?courierServiceId=${courierServiceId}`),
+
+  /** GET Regions */
+getRegions: () => api.get("/regions"),
+
+/** GET All Pending Dispatch Customers By Region */
+getCustomerName: async (regionId: number) => {
+  let pageNumber = 1;
+  let totalPages = 1;
+  const allCustomers: any[] = [];
+
+  do {
+    const response = await api.get(
+      "/customers/pending-dispatch",
+      {
+        params: {
+          regionId,
+          pageNumber,
+          // pageSize intentionally omitted
+        },
+      }
+    );
+
+    if (!response.data?.success) {
+      throw new Error(
+        response.data?.error || "Failed to fetch customers"
+      );
+    }
+
+    const data = response.data.data;
+
+    allCustomers.push(...(data?.items ?? []));
+
+    totalPages = Number(data?.totalPages ?? 1);
+    pageNumber++;
+  } while (pageNumber <= totalPages);
+
+  return {
+    data: {
+      success: true,
+      data: {
+        items: allCustomers,
+      },
+    },
+  };
+},
 };
 export default dispatchServiceApi;
