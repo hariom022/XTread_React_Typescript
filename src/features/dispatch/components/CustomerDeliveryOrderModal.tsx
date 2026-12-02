@@ -496,7 +496,7 @@ const CustomerDeliveryOrderModal = ({
   return (
     <>
       <div className="modal fade show d-block">
-        <div className="modal-dialog modal-xl modal-dialog-centered">
+        <div className="modal-dialog modal-fullscreen modal-dialog-centered p-5">
           <div className="modal-content">
             {/* ==================================
                 HEADER
