@@ -11,6 +11,9 @@ interface DeliveryCasing {
   vehicleRegistrationNumber: string;
   currentStage: number;
   currentStageStatus: number;
+  serviceType?: string;
+  serviceTypeName?: string;
+  rejectedAtStage?: number | null;
 }
 
 interface DeliverySheetDetails {
@@ -86,7 +89,40 @@ const DispatchDetailsModal = ({ show, deliverySheetId, onClose }: Props) => {
 
     getDetails();
   }, [show, deliverySheetId]);
+  // ==========================================
+  // CASING STATUS HELPER
+  // ==========================================
 
+  const getCasingStatus = (casing: DeliveryCasing) => {
+    if (
+      casing.rejectedAtStage !== null &&
+      casing.rejectedAtStage !== undefined
+    ) {
+      return <span className="badge bg-danger">Rejected</span>;
+    }
+
+    const serviceName = (
+      casing.serviceType ??
+      casing.serviceTypeName ??
+      ""
+    )
+      .trim()
+      .toLowerCase();
+
+    if (serviceName === "retread" || serviceName === "retreaded") {
+      return <span className="badge bg-success">Retreaded</span>;
+    }
+
+    if (serviceName === "repair" || serviceName === "repaired") {
+      return <span className="badge bg-info text-dark">Repaired</span>;
+    }
+
+    return (
+      <span className="badge bg-secondary">
+        {casing.serviceType ?? casing.serviceTypeName ?? "-"}
+      </span>
+    );
+  };
   if (!show) {
     return null;
   }
@@ -225,9 +261,9 @@ const DispatchDetailsModal = ({ show, deliverySheetId, onClose }: Props) => {
 
                           {/* <th>Vehicle Reg No</th> */}
 
-                          {/* <th>Stage</th>
+                          {/* <th>Stage</th> */}
 
-                          <th>Status</th> */}
+                          <th>Status</th>
                         </tr>
                       </thead>
 
@@ -244,6 +280,7 @@ const DispatchDetailsModal = ({ show, deliverySheetId, onClose }: Props) => {
                               <td>{casing.tyreSizeLabel}</td>
 
                               <td>{casing.tyreMakeName}</td>
+                              <td>{getCasingStatus(casing)}</td>
 
                               {/* <td>{casing.vehicleRegistrationNumber}</td> */}
 

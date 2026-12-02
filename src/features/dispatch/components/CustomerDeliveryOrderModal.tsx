@@ -321,7 +321,6 @@ const CustomerDeliveryOrderModal = ({
         return;
       }
     }
-
     // ==========================================
     // EDIT MODE
     // ==========================================
@@ -392,6 +391,7 @@ const CustomerDeliveryOrderModal = ({
       return;
     }
 
+    
     // ==========================================
     // CREATE MODE
     // ==========================================
@@ -491,6 +491,28 @@ const CustomerDeliveryOrderModal = ({
     modal.reset();
 
     onClose();
+  };
+
+  // ==========================================
+  // CASING STATUS HELPER
+  // ==========================================
+
+  const getCasingStatus = (item: CustomerCasing) => {
+    if (item.rejectedAtStage !== null && item.rejectedAtStage !== undefined) {
+      return <span className="badge bg-danger">Rejected</span>;
+    }
+
+    const serviceLower = item.service?.trim().toLowerCase();
+
+    if (serviceLower === "retread" || serviceLower === "retreaded") {
+      return <span className="badge bg-success">Retreaded</span>;
+    }
+
+    if (serviceLower === "repair" || serviceLower === "repaired") {
+      return <span className="badge bg-info text-dark">Repaired</span>;
+    }
+
+    return <span className="badge bg-secondary">{item.service || "-"}</span>;
   };
 
   return (
@@ -1051,7 +1073,7 @@ const CustomerDeliveryOrderModal = ({
                     RIGHT TABLE
                 ================================== */}
 
-                <div className="col-md-6">
+                {/* <div className="col-md-6">
                   <div className="border p-2">
                     <h6>
                       Repaired & Retreaded Casings (
@@ -1105,6 +1127,78 @@ const CustomerDeliveryOrderModal = ({
                         ) : (
                           <tr>
                             <td colSpan={6} className="text-center text-muted">
+                              No casings selected
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div> */}
+                {/* ==================================
+                    RIGHT TABLE
+                ================================== */}
+
+                <div className="col-md-6">
+                  <div className="border p-2">
+                    <h6>
+                      Repaired & Retreaded Casings (
+                      {modal.selectedCasings.length})
+                    </h6>
+
+                    <table className="table table-sm table-bordered">
+                      <thead>
+                        <tr className="bg-new">
+                          <th>Service</th>
+
+                          <th>Batch No</th>
+
+                          <th>Production No</th>
+
+                          <th>Tyre Size</th>
+
+                          <th>Tyre Ref</th>
+
+                          <th>Tyre Make</th>
+
+                          <th>Status</th>
+
+                          <th>-</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {modal.selectedCasings.length > 0 ? (
+                          modal.selectedCasings.map((item: CustomerCasing) => (
+                            <tr key={item.orderCasingId}>
+                              <td>{item.service}</td>
+
+                              <td>{item.batchNo}</td>
+
+                              <td>{item.productionNo}</td>
+
+                              <td>{item.tyreSize}</td>
+
+                              <td>{item.tyreReferenceNumber}</td>
+
+                              <td>{item.tyreMake}</td>
+
+                              <td>{getCasingStatus(item)}</td>
+
+                              <td>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-danger"
+                                  onClick={() => modal.handleRemoveCasing(item)}
+                                >
+                                  -
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={8} className="text-center text-muted">
                               No casings selected
                             </td>
                           </tr>

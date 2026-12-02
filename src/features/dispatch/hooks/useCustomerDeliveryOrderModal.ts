@@ -567,19 +567,79 @@ const getCustomers = async (regionId: number) => {
   // GET APPROVED CASINGS FROM QC
   // ==========================================
 
+  // const getApprovedCasingsFromQC = async () => {
+  //   try {
+  //     setLoadingBatchCasings(true);
+
+  //     console.log("Getting approved casings from QC...");
+
+  //     const response = await dispatchServiceApi.getApprovedFromQC();
+
+  //     console.log("Approved From QC API Response:", response.data);
+
+  //     if (!response.data?.success) {
+  //       setBatchCasings([]);
+
+  //       return;
+  //     }
+
+  //     const stages = Array.isArray(response.data.data)
+  //       ? response.data.data
+  //       : [];
+
+  //     const casings: CustomerCasing[] = stages.flatMap((stage: any) => {
+  //       if (!Array.isArray(stage.batches)) {
+  //         return [];
+  //       }
+
+  //       return stage.batches.flatMap((batch: any) => {
+  //         if (!Array.isArray(batch.casings)) {
+  //           return [];
+  //         }
+
+  //         return batch.casings.map((casing: any) => ({
+  //           orderCasingId: casing.orderCasingId,
+
+  //           customerName: casing.customerName ?? "",
+
+  //           batchNo: casing.batchNumber ?? batch.batchNumber ?? "",
+
+  //           productionNo: casing.productionNumber ?? "",
+
+  //           tyreSize: casing.tyreSizeLabel ?? "",
+
+  //           tyreMake: casing.tyreMakeName ?? "",
+
+  //           service: casing.serviceType ?? casing.serviceTypeName ?? "",
+  //           tyreReferenceNumber: casing.tyreReferenceNumber ?? "",
+  //         }));
+  //       });
+  //     });
+
+  //     console.log("Flattened QC Casings:", casings);
+
+  //     setBatchCasings(casings);
+  //   } catch (error) {
+  //     console.error("Error fetching approved casings from QC:", error);
+
+  //     setBatchCasings([]);
+  //   } finally {
+  //     setLoadingBatchCasings(false);
+  //   }
+  // };
+
+  // ==========================================
+  // GET APPROVED CASINGS FROM QC
+  // ==========================================
+
   const getApprovedCasingsFromQC = async () => {
     try {
       setLoadingBatchCasings(true);
 
-      console.log("Getting approved casings from QC...");
-
       const response = await dispatchServiceApi.getApprovedFromQC();
-
-      console.log("Approved From QC API Response:", response.data);
 
       if (!response.data?.success) {
         setBatchCasings([]);
-
         return;
       }
 
@@ -599,35 +659,27 @@ const getCustomers = async (regionId: number) => {
 
           return batch.casings.map((casing: any) => ({
             orderCasingId: casing.orderCasingId,
-
+            customerNumber: String(casing.customerNumber ?? ""),
             customerName: casing.customerName ?? "",
-
             batchNo: casing.batchNumber ?? batch.batchNumber ?? "",
-
             productionNo: casing.productionNumber ?? "",
-
             tyreSize: casing.tyreSizeLabel ?? "",
-
             tyreMake: casing.tyreMakeName ?? "",
-
             service: casing.serviceType ?? casing.serviceTypeName ?? "",
             tyreReferenceNumber: casing.tyreReferenceNumber ?? "",
+            rejectedAtStage: casing.rejectedAtStage ?? null,
           }));
         });
       });
 
-      console.log("Flattened QC Casings:", casings);
-
       setBatchCasings(casings);
     } catch (error) {
       console.error("Error fetching approved casings from QC:", error);
-
       setBatchCasings([]);
     } finally {
       setLoadingBatchCasings(false);
     }
   };
-
   // ==========================================
   // INITIAL LOAD
   // ==========================================
@@ -676,63 +728,116 @@ useEffect(() => {
   // ==========================================
 
 
-useEffect(() => {
-  // Customer name from dropdown OR existing edit casing
-  const customerName = (
-    selectedCustomer?.customerName ||
-    selectedCasings[0]?.customerName ||
-    ""
-  ).trim().toLowerCase();
+// useEffect(() => {
+//   // Customer name from dropdown OR existing edit casing
+//   const customerName = (
+//     selectedCustomer?.customerName ||
+//     selectedCasings[0]?.customerName ||
+//     ""
+//   ).trim().toLowerCase();
 
-  // Service type from dropdown OR existing edit casing
-  const serviceTypeName = (
-    selectedServiceType?.serviceTypeName ||
-    selectedCasings[0]?.service ||
-    ""
-  ).trim().toLowerCase();
+//   // Service type from dropdown OR existing edit casing
+//   const serviceTypeName = (
+//     selectedServiceType?.serviceTypeName ||
+//     selectedCasings[0]?.service ||
+//     ""
+//   ).trim().toLowerCase();
 
-  if (!customerName || !serviceTypeName) {
-    setAvailableCasings([]);
-    return;
-  }
+//   if (!customerName || !serviceTypeName) {
+//     setAvailableCasings([]);
+//     return;
+//   }
 
-  const filteredCasings = batchCasings.filter((casing) => {
-    const casingCustomerName =
-      casing.customerName?.trim().toLowerCase() || "";
+//   const filteredCasings = batchCasings.filter((casing) => {
+//     const casingCustomerName =
+//       casing.customerName?.trim().toLowerCase() || "";
 
-    const casingServiceType =
-      casing.service?.trim().toLowerCase() || "";
+//     const casingServiceType =
+//       casing.service?.trim().toLowerCase() || "";
 
-    const alreadySelected = selectedCasings.some(
-      (selected) =>
-        selected.orderCasingId === casing.orderCasingId
-    );
+//     const alreadySelected = selectedCasings.some(
+//       (selected) =>
+//         selected.orderCasingId === casing.orderCasingId
+//     );
 
-    return (
-      casingCustomerName === customerName &&
-      casingServiceType === serviceTypeName &&
-      !alreadySelected
-    );
-  });
+//     return (
+//       casingCustomerName === customerName &&
+//       casingServiceType === serviceTypeName &&
+//       !alreadySelected
+//     );
+//   });
 
-  console.log("EDIT/CUSTOMER CASING FILTER:", {
-    customerName,
-    serviceTypeName,
-    totalQCCasings: batchCasings.length,
-    filteredCasings,
+//   console.log("EDIT/CUSTOMER CASING FILTER:", {
+//     customerName,
+//     serviceTypeName,
+//     totalQCCasings: batchCasings.length,
+//     filteredCasings,
+//     selectedCasings,
+//   });
+
+//   setAvailableCasings(filteredCasings);
+// }, [
+//   selectedCustomer,
+//   selectedCustomerId,
+//   selectedServiceType,
+//   serviceType,
+//   batchCasings,
+//   selectedCasings,
+// ]);
+// ==========================================
+  // FILTER LEFT TABLE BY CUSTOMER NUMBER
+  // ==========================================
+
+  useEffect(() => {
+    const customerNumber = (
+      selectedCustomerId ||
+      selectedCustomer?.customerNumber ||
+      selectedCasings[0]?.customerNumber ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
+
+    const serviceTypeName = (
+      selectedServiceType?.serviceTypeName ||
+      selectedCasings[0]?.service ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
+
+    if (!customerNumber || !serviceTypeName) {
+      setAvailableCasings([]);
+      return;
+    }
+
+    const filteredCasings = batchCasings.filter((casing) => {
+      const casingCustomerNumber =
+        casing.customerNumber?.trim().toLowerCase() || "";
+
+      const casingServiceType =
+        casing.service?.trim().toLowerCase() || "";
+
+      const alreadySelected = selectedCasings.some(
+        (selected) => selected.orderCasingId === casing.orderCasingId,
+      );
+
+      return (
+        casingCustomerNumber === customerNumber &&
+        casingServiceType === serviceTypeName &&
+        !alreadySelected
+      );
+    });
+
+    setAvailableCasings(filteredCasings);
+  }, [
+    selectedCustomer,
+    selectedCustomerId,
+    selectedServiceType,
+    serviceType,
+    batchCasings,
     selectedCasings,
-  });
-
-  setAvailableCasings(filteredCasings);
-}, [
-  selectedCustomer,
-  selectedCustomerId,
-  selectedServiceType,
-  serviceType,
-  batchCasings,
-  selectedCasings,
-]);
-
+  ]);
 
   // ==========================================
   // ADD CASING
@@ -799,7 +904,7 @@ useEffect(() => {
 
     const mappedCasings: CustomerCasing[] = casings.map((casing: any) => ({
       orderCasingId: Number(casing.orderCasingId),
-
+      customerNumber:casing.customerNumber ??"",
       customerName: casing.customerName ?? "",
 
       service: casing.serviceType ?? casing.serviceTypeName ?? "",

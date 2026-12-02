@@ -156,7 +156,7 @@ export interface ServiceType {
  */
 export interface CustomerCasing {
     orderCasingId: number;
-
+    customerNumber: string;
     customerName: string;
 
     batchNo: string;
@@ -169,6 +169,7 @@ export interface CustomerCasing {
 
     service: string;
     tyreReferenceNumber:string;
+    rejectedAtStage?: number | null;
 }
 
 // export interface DeliverySheetPayload {
