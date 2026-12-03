@@ -19,7 +19,7 @@ import Login from "./features/auth/pages/Login";
 import { useAuthStore } from "./features/auth/store/authStore";
 
 import AccessDenied from "./shared/components/AccessDenied";
-import { useIdleTimer } from "./shared/hooks/useIdleTimer";
+
 /* =========================================
    LAYOUTS
 ========================================= */
@@ -164,19 +164,51 @@ function AuthInitializer() {
 function AppContent() {
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const logout = useAuthStore((state) => state.logout); // <-- 2. GET LOGOUT ACTION
+  const logout = useAuthStore((state) => state.logout);
 
-  // 3. ATTACH THE 5-MINUTE IDLE LISTENER
-  useIdleTimer({
-    timeoutMs: 5 * 60 * 1000, // 5 minutes
-    onIdle: () => {
-      if (isAuthenticated) {
-        logout();
-        window.location.href = "/login";
+  /* =========================================
+     5-MINUTE IDLE AUTO-LOGOUT TRACKER
+  ========================================= */
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const IDLE_TIMEOUT = 5 * 60 * 1000; // 5 minutes
+    let lastSaved = Date.now();
+    localStorage.setItem("last_activity", lastSaved.toString());
+
+    const updateActivity = () => {
+      const now = Date.now();
+      if (now - lastSaved > 5000) {
+        localStorage.setItem("last_activity", now.toString());
+        lastSaved = now;
       }
-    },
-  });
-  // const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+    };
+
+    const idleCheckInterval = setInterval(() => {
+      const lastActivity = Number(
+        localStorage.getItem("last_activity") || Date.now(),
+      );
+      if (Date.now() - lastActivity >= IDLE_TIMEOUT) {
+        clearInterval(idleCheckInterval);
+        logout();
+      }
+    }, 10000);
+
+    window.addEventListener("mousemove", updateActivity);
+    window.addEventListener("mousedown", updateActivity);
+    window.addEventListener("keydown", updateActivity);
+    window.addEventListener("scroll", updateActivity);
+    window.addEventListener("touchstart", updateActivity);
+
+    return () => {
+      clearInterval(idleCheckInterval);
+      window.removeEventListener("mousemove", updateActivity);
+      window.removeEventListener("mousedown", updateActivity);
+      window.removeEventListener("keydown", updateActivity);
+      window.removeEventListener("scroll", updateActivity);
+      window.removeEventListener("touchstart", updateActivity);
+    };
+  }, [isAuthenticated, logout]);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -210,6 +242,7 @@ function AppContent() {
       window.removeEventListener("resize", handleResize);
     };
   }, []);
+
   /* =========================================
      ENVIRONMENT TIMER
   ========================================= */
@@ -265,13 +298,9 @@ function AppContent() {
       }}
     >
       {/* Background Grid */}
-
       <div className="overlay-grid-bg" />
 
       {/* Sidebar */}
-
-      {/* Sidebar */}
-
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
@@ -280,7 +309,6 @@ function AppContent() {
       />
 
       {/* Tablet / Mobile Sidebar Overlay */}
-
       {isTabletOrMobile && isMobileMenuOpen && (
         <div
           className="sidebar-overlay"
@@ -289,7 +317,6 @@ function AppContent() {
       )}
 
       {/* Main Content */}
-
       <main
         className="d-flex flex-column main-content"
         style={{
@@ -313,7 +340,6 @@ function AppContent() {
         }}
       >
         {/* Header */}
-
         <Header
           searchText={searchText}
           onSearchChange={setSearchText}
@@ -321,7 +347,6 @@ function AppContent() {
         />
 
         {/* Content */}
-
         <div
           className="custom-scrollbar"
           style={{
@@ -354,37 +379,29 @@ function AppContent() {
                 {/* =====================================
                     DASHBOARD
                 ===================================== */}
-
                 <Route
                   path="/"
                   element={<Navigate to="/dashboard" replace />}
                 />
-
                 <Route path="/dashboard" element={<Dashboard />} />
 
                 {/* =====================================
                     TYRE ACTION
                 ===================================== */}
-
                 <Route path="/collection" element={<CollectionPage />} />
-
                 <Route
                   path="/customerApproval"
                   element={<CustomerApprovalPage />}
                 />
-
                 <Route path="/receiving" element={<ReceivingPage />} />
-
                 <Route
                   path="/visualinspection"
                   element={<VisualInspectionPage />}
                 />
-
                 <Route
                   path="/nailinspection"
                   element={<NailInspectionPage />}
                 />
-
                 <Route path="/pressuretest" element={<PressureTestPage />} />
                 <Route path="/shearography" element={<ShearographyPage />} />
                 <Route path="/buffing" element={<BuffingStage />} />
@@ -399,62 +416,6 @@ function AppContent() {
                 <Route path="/curing" element={<CuringStage />} />
                 <Route path="/qualityControl" element={<QualityControl />} />
                 <Route path="/dispatch" element={<DispatchStage />} />
-                <Route
-                  path="/adminPortal/rejectedTyres"
-                  element={<RejectedTyres />}
-                />
-                <Route
-                  path="/adminPortal/byPassTyres"
-                  element={<ByPassTyres />}
-                />
-                {/* MASTER MODULES */}
-                <Route path="/customer" element={<CustomersPage />} />
-                <Route path="/serviceType" element={<ServiceTypesPage />} />
-                <Route path="/tyreMake" element={<TyreMakesPage />} />
-                <Route path="/machine" element={<MachinesPage />} />
-                <Route
-                  path="/rejectionReason"
-                  element={<RejectionReasonsPage />}
-                />
-                <Route path="/Autoclave" element={<AutoclavesPage />} />
-                <Route path="/damageLevel" element={<DamageLevelsPage />} />
-                <Route path="/damageType" element={<DamageTypesPage />} />
-                <Route
-                  path="/repairMaterial"
-                  element={<RepairMaterialsPage />}
-                />
-                <Route path="/tyreSize" element={<TyreSizesPage />} />
-                <Route path="/category" element={<CategoriesPage />} />
-                <Route path="/roles" element={<RolesPage />} />
-
-                <Route path="/pressuretest" element={<PressureTestPage />} />
-
-                <Route path="/shearography" element={<ShearographyPage />} />
-
-                <Route path="/buffing" element={<BuffingStage />} />
-
-                <Route path="/skiving" element={<SkivingStage />} />
-
-                <Route path="/cementing" element={<CementingPage />} />
-
-                <Route path="/fillUp" element={<FillUpStage />} />
-
-                <Route path="/building" element={<BuildingStage />} />
-
-                <Route path="/repairs" element={<RepairPage />} />
-
-                <Route path="/treadBench" element={<TreadBenchPage />} />
-
-                <Route path="/enveloping" element={<EnvelopingStage />} />
-
-                <Route path="/mounting" element={<MountingStage />} />
-
-                <Route path="/curing" element={<CuringStage />} />
-
-                <Route path="/qualityControl" element={<QualityControl />} />
-
-                <Route path="/dispatch" element={<DispatchStage />} />
-
                 <Route
                   path="/customerDeliveryApproval"
                   element={<CustomerDispatchApprovePage />}
@@ -467,13 +428,11 @@ function AppContent() {
                   path="/customerSearch"
                   element={<CustomerSearchPage />}
                 />
-
                 <Route path="/tyreOnHold" element={<TyreOnHold />} />
                 <Route
                   path="/adminPortal/rejectedTyres"
                   element={<RejectedTyres />}
                 />
-
                 <Route
                   path="/adminPortal/byPassTyres"
                   element={<ByPassTyres />}
@@ -491,37 +450,29 @@ function AppContent() {
                   path="/material-consumption-audit-trail/requests/:requestId"
                   element={<MaterialConsumptionRequestDetailsPage />}
                 />
+
                 {/* =====================================
                     MASTER MODULES
                 ===================================== */}
-
                 <Route path="/customer" element={<CustomersPage />} />
-
                 <Route path="/serviceType" element={<ServiceTypesPage />} />
-
                 <Route path="/tyreMake" element={<TyreMakesPage />} />
-
                 <Route path="/machine" element={<MachinesPage />} />
-
                 <Route
                   path="/rejectionReason"
                   element={<RejectionReasonsPage />}
                 />
-
                 <Route path="/autoclave" element={<AutoclavesPage />} />
-
+                <Route path="/Autoclave" element={<AutoclavesPage />} />
                 <Route path="/damageLevel" element={<DamageLevelsPage />} />
-
                 <Route path="/damageType" element={<DamageTypesPage />} />
-
                 <Route
                   path="/repairMaterial"
                   element={<RepairMaterialsPage />}
                 />
-
                 <Route path="/tyreSize" element={<TyreSizesPage />} />
-
                 <Route path="/category" element={<CategoriesPage />} />
+                <Route path="/roles" element={<RolesPage />} />
                 <Route
                   path="/roleModuleMapping"
                   element={<RoleModuleMapping />}
@@ -535,10 +486,10 @@ function AppContent() {
                   element={<CustomerRegionMappingPage />}
                 />
                 <Route path="/pattern" element={<PatternsPage />} />
+
                 {/* =====================================
                     ACCESS DENIED
                 ===================================== */}
-
                 <Route path="/access-denied" element={<AccessDenied />} />
               </Routes>
             </motion.div>

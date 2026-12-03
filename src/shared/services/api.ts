@@ -37,6 +37,8 @@ const handleForceLogout = () => {
 // Add JWT token to every Axios request
 api.interceptors.request.use(
     (config) => {
+        // Update activity timestamp on every API request
+        localStorage.setItem("last_activity", Date.now().toString());
 
         const token =
             localStorage.getItem("token");
@@ -66,7 +68,7 @@ api.interceptors.response.use(
     // If we receive a 401 Unauthorized and haven't already retried this request
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       // If the refresh endpoint itself returns 401, log out immediately
-      if (originalRequest.url?.includes("/api/auth/refresh")) {
+      if (originalRequest.url?.includes("/auth/refresh")) {
         handleForceLogout();
         return Promise.reject(error);
       }
