@@ -10,8 +10,6 @@ import "../style/Enveloping.css";
 import envelopingServiceApi from "../services/envelopingServiceApi";
 import { RingLoader } from "react-spinners";
 
-// import type { RailType } from "../type/enveloping.type";
-
 const EnvelopingStage = () => {
   /* ===========================
           INDEX DATA
@@ -20,16 +18,15 @@ const EnvelopingStage = () => {
   const {
     loading,
     envelopingRows,
-    setEnvelopingRows,
     fetchEnvelopingOrders,
   } = useEnvelopingIndexTable();
-  console.log("Enveloping Rows", envelopingRows);
+
   /* ===========================
           BATCH DATA
   ============================ */
 
   const {
-    availableRows,
+    availableBatches,
     allocatedRows,
     allocateRail,
     removeFromRail,
@@ -39,7 +36,6 @@ const EnvelopingStage = () => {
     pipes,
     selectedRailId,
     setSelectedRailId,
-
     fetchApprovedFromPreviousStage,
   } = useEnvelopingBatchModal({
     refreshTable: () => {},
@@ -50,17 +46,24 @@ const EnvelopingStage = () => {
   ============================ */
 
   const [showRailTypeModal, setShowRailTypeModal] = useState(false);
-
   const [showBatchModal, setShowBatchModal] = useState(false);
 
-  // const [railType, setRailType] = useState<RailType | "">("");
-
   /* ===========================
-          INDEX SELECTION
+          INDEX SELECTION & SEARCH
   ============================ */
 
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
   const [processing, setProcessing] = useState(false);
+
+  const filteredRows = envelopingRows.filter(
+    (item) =>
+      item.productionNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.tyreReferenceNumber
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      item.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
 
   /* ===========================
           OPEN CREATE BATCH
@@ -68,7 +71,6 @@ const EnvelopingStage = () => {
 
   const handleCreateBatch = () => {
     setSelectedRailId(null);
-
     setShowRailTypeModal(true);
   };
 
@@ -78,9 +80,7 @@ const EnvelopingStage = () => {
 
   const handleContinueRail = async () => {
     await fetchApprovedFromPreviousStage();
-
     setShowRailTypeModal(false);
-
     setShowBatchModal(true);
   };
 
@@ -88,36 +88,6 @@ const EnvelopingStage = () => {
           PROCESS ENVELOPE
   ============================ */
 
-  //   const handleProcessEnvelope = async () => {
-  //   if (allocatedRows.length === 0) {
-  //     alert("Please allocate rail locations");
-  //     return;
-  //   }
-
-  //   const responses = await processEnvelope();
-
-  //   const processedRows = allocatedRows.map(
-  //     (row, index) => ({
-  //       ...row,
-  //       railId: responses[index]?.data?.railId,
-  //       railPipeId: responses[index]?.data?.railPipeId,
-  //     })
-  //   );
-
-  //   setEnvelopingRows((prev) => [
-  //     ...prev,
-  //     ...processedRows,
-  //   ]);
-
-  //   setShowBatchModal(false);
-
-  //   resetModal();
-
-  //   alert(
-  //     "Envelope Processed Successfully"
-  //   );
-  // };
-  //
   const handleProcessEnvelope = async () => {
     if (allocatedRows.length === 0) {
       alert("Please allocate rail locations");
@@ -128,61 +98,25 @@ const EnvelopingStage = () => {
 
     if (!success) return;
 
-    await fetchEnvelopingOrders(); // Refresh index table
+    await fetchEnvelopingOrders();
     setShowBatchModal(false);
     resetModal();
 
     alert("Envelope Processed Successfully");
   };
+
   /* ===========================
           APPROVE
   ============================ */
 
-  // const handleApprove = async () => {
-  //   try {
-  //     if (selectedRows.length === 0) {
-  //       alert("Please select casing");
-  //       return;
-  //     }
-
-  //     const payload = {
-  //       isApproved: true,
-  //       rejectionReasonCode: null,
-  //       casings: envelopingRows
-  //         .filter((row) => selectedRows.includes(row.orderCasingId))
-  //         .map((row) => ({
-  //           orderCasingId: row.orderCasingId.toString(),
-
-  //           railId: row.railId?.toString() ?? "0",
-
-  //           railPipeId: row.railPipeId?.toString() ?? "0",
-  //         })),
-  //     };
-
-  //     console.log("Approve Payload", payload);
-
-  //     await envelopingServiceApi.approveRejectEnvelope(payload);
-
-  //     alert("Approved Successfully");
-
-  //     setEnvelopingRows((prev) =>
-  //       prev.filter((x) => !selectedRows.includes(x.orderCasingId)),
-  //     );
-
-  //     setSelectedRows([]);
-  //   } catch (error: any) {
-  //     console.error(error);
-
-  //     alert(error?.response?.data || "Failed to approve");
-  //   }
-  // };
   const handleApprove = async () => {
+    if (selectedRows.length === 0) {
+      alert("Please select casing");
+      return;
+    }
+
     try {
       setProcessing(true);
-      if (selectedRows.length === 0) {
-        alert("Please select casing");
-        return;
-      }
 
       const payload = {
         isApproved: true,
@@ -196,12 +130,8 @@ const EnvelopingStage = () => {
           })),
       };
 
-      console.log("Approve Payload", payload);
-
       await envelopingServiceApi.approveRejectEnvelope(payload);
-
-      await fetchEnvelopingOrders(); // Refresh table
-
+      await fetchEnvelopingOrders();
       setSelectedRows([]);
 
       alert("Approved Successfully");
@@ -217,56 +147,19 @@ const EnvelopingStage = () => {
       setProcessing(false);
     }
   };
+
   /* ===========================
           REJECT
   ============================ */
 
-  // const handleReject = async () => {
-  //   try {
-  //     if (selectedRows.length === 0) {
-  //       alert("Please select casing");
-  //       return;
-  //     }
-
-  //     const payload = {
-  //       isApproved: false,
-  //       rejectionReasonCode: null, // replace with actual reason if required
-
-  //       casings: envelopingRows
-  //         .filter((row) => selectedRows.includes(row.orderCasingId))
-  //         .map((row) => ({
-  //           orderCasingId: row.orderCasingId.toString(),
-
-  //           railId: row.railId?.toString() ?? "0",
-
-  //           railPipeId: row.railPipeId?.toString() ?? "0",
-  //         })),
-  //     };
-
-  //     console.log("Reject Payload", payload);
-
-  //     await envelopingServiceApi.approveRejectEnvelope(payload);
-
-  //     alert("Rejected Successfully");
-
-  //     setEnvelopingRows((prev) =>
-  //       prev.filter((x) => !selectedRows.includes(x.orderCasingId)),
-  //     );
-
-  //     setSelectedRows([]);
-  //   } catch (error: any) {
-  //     console.error(error);
-
-  //     alert(error?.response?.data || "Failed to reject");
-  //   }
-  // };
   const handleReject = async () => {
+    if (selectedRows.length === 0) {
+      alert("Please select casing");
+      return;
+    }
+
     try {
       setProcessing(true);
-      if (selectedRows.length === 0) {
-        alert("Please select casing");
-        return;
-      }
 
       const payload = {
         isApproved: false,
@@ -280,12 +173,8 @@ const EnvelopingStage = () => {
           })),
       };
 
-      console.log("Reject Payload", payload);
-
       await envelopingServiceApi.approveRejectEnvelope(payload);
-
-      await fetchEnvelopingOrders(); // Refresh table
-
+      await fetchEnvelopingOrders();
       setSelectedRows([]);
 
       alert("Rejected Successfully");
@@ -301,6 +190,7 @@ const EnvelopingStage = () => {
       setProcessing(false);
     }
   };
+
   /* ===========================
           CLOSE RAIL MODAL
   ============================ */
@@ -316,24 +206,22 @@ const EnvelopingStage = () => {
 
   const closeBatchModal = () => {
     resetModal();
-
     setShowBatchModal(false);
   };
 
   return (
     <div className="container-fluid box mt-3">
       {/* HEADER */}
-
       <div
-        className=" d-flex justify-content-between"
+        className="d-flex justify-content-between"
         style={{ alignItems: "center" }}
       >
-        <button className="btn btn-primary p-4 " onClick={handleCreateBatch}>
+        <button className="btn btn-primary p-4" onClick={handleCreateBatch}>
           <strong>Create Enveloping Batch</strong>
         </button>
 
         <div
-          className="d-flex justify-content-center p-2 "
+          className="d-flex justify-content-center p-2"
           style={{
             padding: "10px",
             borderRadius: "5px",
@@ -341,6 +229,7 @@ const EnvelopingStage = () => {
         >
           <h3> Enveloping Stage </h3>
         </div>
+
         {/* INCIDENT */}
         <div className="d-flex justify-content-end">
           <button className="btn btn-danger">Incident Report</button>
@@ -348,23 +237,18 @@ const EnvelopingStage = () => {
       </div>
 
       <hr />
-      {/* <div className="">
-        <h3>
-          Enveloping Stage
-        </h3>
-      </div> */}
 
       <div className="d-flex justify-content-end mb-3">
         <input
           className="form-control"
-          style={{
-            width: "260px",
-          }}
-          placeholder="Search Casing / Serial"
+          style={{ width: "260px" }}
+          placeholder="Search Casing / Serial / Batch"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
         />
       </div>
-      {/* INDEX TABLE */}
 
+      {/* INDEX TABLE (UNCHANGED FLAT TABLE) */}
       {loading ? (
         <div
           className="d-flex justify-content-center align-items-center"
@@ -374,7 +258,7 @@ const EnvelopingStage = () => {
         </div>
       ) : (
         <EnvelopingTable
-          data={envelopingRows}
+          data={filteredRows}
           rails={rails}
           selectedRows={selectedRows}
           setSelectedRows={setSelectedRows}
@@ -382,7 +266,6 @@ const EnvelopingStage = () => {
       )}
 
       {/* ACTIONS */}
-
       <div className="row mt-3">
         <div className="col-md-6">
           <button
@@ -405,10 +288,7 @@ const EnvelopingStage = () => {
         </div>
       </div>
 
-      {/* ======================================
-              SELECT RAIL TYPE
-      ======================================= */}
-
+      {/* SELECT RAIL TYPE */}
       <RailTypeModal
         show={showRailTypeModal}
         selectedRailId={selectedRailId}
@@ -418,22 +298,20 @@ const EnvelopingStage = () => {
         onClose={closeRailModal}
       />
 
-      {/* ======================================
-              ENVELOPING BATCH
-      ======================================= */}
-      
+      {/* ENVELOPING BATCH (GROUPED BY BATCH) */}
       <EnvelopingBatchModal
         show={showBatchModal}
         selectedRailId={selectedRailId}
         rails={rails}
         pipes={pipes}
-        availableRows={availableRows}
+        availableBatches={availableBatches}
         allocatedRows={allocatedRows}
         allocateRail={allocateRail}
         removeFromRail={removeFromRail}
         processEnvelope={handleProcessEnvelope}
         onClose={closeBatchModal}
       />
+
       {processing && (
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"

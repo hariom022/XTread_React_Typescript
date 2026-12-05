@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 
 import type {
   AllocatedRailRow,
+  EnvelopingBatch,
   EnvelopingRow,
   Rail,
   RailPipe,
@@ -11,26 +12,33 @@ import envelopingServiceApi from "../services/envelopingServiceApi";
 interface Props {
   refreshTable: () => void;
 }
+
 const useEnvelopingBatchModal = ({ refreshTable }: Props) => {
   const [loading, setLoading] = useState(false);
+  const [selectedRailId, setSelectedRailId] = useState<number | null>(null);
+  const [availableBatches, setAvailableBatches] = useState<EnvelopingBatch[]>([]);
+  const [allocatedRows, setAllocatedRows] = useState<AllocatedRailRow[]>([]);
+  const [pipes, setPipes] = useState<RailPipe[]>([]);
+  const [rails, setRails] = useState<Rail[]>([]);
 
   const fetchApprovedFromPreviousStage = async () => {
     try {
       setLoading(true);
 
       const response = await envelopingServiceApi.getEnvelopingOrders();
-
       const stage = response.data.data?.[0];
 
-      const rows =
-        stage?.batches?.flatMap((batch: any) =>
-          batch.casings.map((casing: any) => ({
+      const batches: EnvelopingBatch[] = (stage?.batches || []).map(
+        (batch: EnvelopingBatch) => ({
+          ...batch,
+          casings: (batch.casings || []).map((casing) => ({
             ...casing,
             batchNumber: batch.batchNumber,
           })),
-        ) || [];
+        })
+      );
 
-      setAvailableRows(rows);
+      setAvailableBatches(batches);
     } catch (error) {
       console.error(error);
     } finally {
@@ -38,83 +46,68 @@ const useEnvelopingBatchModal = ({ refreshTable }: Props) => {
     }
   };
 
-  // useEffect(() => {
-  //   fetchApprovedFromPreviousStage();
-  // }, []);
-
-  const [selectedRailId, setSelectedRailId] = useState<number | null>(null);
-
-  const [availableRows, setAvailableRows] = useState<EnvelopingRow[]>([]);
-
-  const [allocatedRows, setAllocatedRows] = useState<AllocatedRailRow[]>([]);
-
-  const [pipes, setPipes] = useState<RailPipe[]>([]);
   const resetModal = () => {
     setSelectedRailId(null);
-
-    setAvailableRows([]);
-
+    setAvailableBatches([]);
     setAllocatedRows([]);
   };
 
-  //   const allocateRail = (row: EnvelopingRow, railNo: number) => {
-  //     const exists = allocatedRows.some((x) => x.railNo === railNo);
-
-  //     if (exists) {
-  //       alert(`Rail ${railNo} already allocated`);
-
-  //       return;
-  //     }
-  //     const selectedRail = rails.find((x) => x.railId === selectedRailId);
-  //     const newRow = {
-  //       ...row,
-
-  //       railLocation: selectedRail?.name ?? "",
-
-  //       railNo,
-  //     };
-
-  //     setAllocatedRows((prev) => {
-  //   const updated = [...prev, newRow];
-
-  //   console.log(
-  //     "Allocated Rows After Add",
-  //     updated
-  //   );
-
-  //   return updated;
-  // });
-
-  //     setAvailableRows((prev) =>
-  //       prev.filter((x) => x.orderCasingId !== row.orderCasingId),
-  //     );
-  //   };
   const allocateRail = (row: EnvelopingRow, pipe: RailPipe) => {
     const selectedRail = rails.find((x) => x.railId === selectedRailId);
 
-    const newRow = {
+    const newRow: AllocatedRailRow = {
       ...row,
       railLocation: selectedRail?.name ?? "",
+      railName: selectedRail?.name ?? null,
+      railPipeName: pipe.pipeName,
       railNo: Number(pipe.pipeName),
       railId: pipe.railId,
-      railPipeId: pipe.railPipeId, // ✅ Save this
+      railPipeId: pipe.railPipeId,
     };
 
     setAllocatedRows((prev) => [...prev, newRow]);
 
-    setAvailableRows((prev) =>
-      prev.filter((x) => x.orderCasingId !== row.orderCasingId),
+    setAvailableBatches((prevBatches) =>
+      prevBatches.map((batch) =>
+        batch.batchNumber === row.batchNumber
+          ? {
+              ...batch,
+              casings: batch.casings.filter(
+                (c) => c.orderCasingId !== row.orderCasingId
+              ),
+            }
+          : batch
+      )
     );
   };
+
   const removeFromRail = (row: AllocatedRailRow) => {
     setAllocatedRows((prev) =>
-      prev.filter((x) => x.orderCasingId !== row.orderCasingId),
+      prev.filter((x) => x.orderCasingId !== row.orderCasingId)
     );
 
-    setAvailableRows((prev) => [...prev, row]);
+    const restoredRow: EnvelopingRow = {
+      ...row,
+      railLocation: undefined,
+      railNo: undefined,
+      railId: null,
+      railName: null,
+      railPipeId: null,
+      railPipeName: null,
+    };
+
+    setAvailableBatches((prevBatches) =>
+      prevBatches.map((batch) =>
+        batch.batchNumber === row.batchNumber
+          ? {
+              ...batch,
+              casings: [...batch.casings, restoredRow],
+            }
+          : batch
+      )
+    );
   };
 
-  const [rails, setRails] = useState<Rail[]>([]);
   const processEnvelope = async () => {
     try {
       if (!allocatedRows.length) {
@@ -129,11 +122,9 @@ const useEnvelopingBatchModal = ({ refreshTable }: Props) => {
           railPipeId: String(row.railPipeId),
         })),
       };
-      console.log("Assign Payload", payload);
-      await envelopingServiceApi.assignEnvelope(payload);
 
-      // await refreshTable();
-      // resetModal();
+      await envelopingServiceApi.assignEnvelope(payload);
+      await refreshTable();
 
       return true;
     } catch (error: any) {
@@ -156,26 +147,27 @@ const useEnvelopingBatchModal = ({ refreshTable }: Props) => {
       const {
         data: { data },
       } = await envelopingServiceApi.getRailsTypes();
-
       setRails(data);
     } catch (error) {
       console.error(error);
     }
   };
+
   useEffect(() => {
     loadRails();
   }, []);
+
   const loadPipes = async (railId: number) => {
     try {
       const {
         data: { data },
       } = await envelopingServiceApi.getRailPipes(railId);
-
       setPipes(data);
     } catch (error) {
       console.error(error);
     }
   };
+
   useEffect(() => {
     if (selectedRailId) {
       loadPipes(selectedRailId);
@@ -183,25 +175,15 @@ const useEnvelopingBatchModal = ({ refreshTable }: Props) => {
       setPipes([]);
     }
   }, [selectedRailId]);
-  useEffect(() => {
-    if (allocatedRows.length > 0) {
-      console.log("First Allocated Row", allocatedRows[0]);
-    }
-  }, [allocatedRows]);
 
   return {
     selectedRailId,
     setSelectedRailId,
-
-    availableRows,
-    setAvailableRows,
-
+    availableBatches,
+    setAvailableBatches,
     allocatedRows,
-
     allocateRail,
-
     removeFromRail,
-
     processEnvelope,
     loading,
     fetchApprovedFromPreviousStage,
