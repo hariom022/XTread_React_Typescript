@@ -138,7 +138,7 @@ const QualityControlRepairModal = ({
         <div className="col-md-6 p-3">
           <div className="panel-box">
             <div className="panel-body p-3">
-              <h5 className="mb-3">Repair Details</h5>
+              {/* <h5 className="mb-3">Repair Details</h5>
 
               <table className="table table-bordered text-center">
                 <thead>
@@ -190,7 +190,42 @@ const QualityControlRepairModal = ({
                       </tr>
                     )}
                 </tbody>
+              </table> */}
+
+              <h5 className="mb-3">Repair Details</h5>
+
+              <table className="table table-bordered text-center">
+                <thead>
+                  <tr>
+                    <th>Station Identified</th>
+                    <th>Location</th>
+                    <th>Damage Type</th>
+                    <th>Patch Size</th>
+                    <th>Quantity</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {selectedItem.repairDisplayRows?.length > 0 ? (
+                    selectedItem.repairDisplayRows.map(
+                      (repair: any, index: number) => (
+                        <tr key={`${repair.lineNumber}-${index}`}>
+                          <td>{repair.stationIdentified}</td>
+                          <td>{repair.repairLocation}</td>
+                          <td>{repair.repairType}</td>
+                          <td>{repair.patchSize}</td>
+                          <td>{repair.quantity}</td>
+                        </tr>
+                      )
+                    )
+                  ) : (
+                    <tr>
+                      <td colSpan={5}>No Repair Records</td>
+                    </tr>
+                  )}
+                </tbody>
               </table>
+
 
               {/* <table className="table table-bordered text-center">
                 <thead>
