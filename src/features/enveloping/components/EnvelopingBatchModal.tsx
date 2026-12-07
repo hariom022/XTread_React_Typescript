@@ -199,7 +199,7 @@ const EnvelopingBatchModal = ({
                               }}
                               title="Casings still in previous stage"
                             >
-                              ● {behind} Previous Stage
+                              ● {behind} Behind
                             </span>
 
                             {/* {isBatchFullyArrived ? (
@@ -373,9 +373,9 @@ const EnvelopingBatchModal = ({
 
             {/* FOOTER */}
             <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={onClose}>
+              {/* <button className="btn btn-secondary" onClick={onClose}>
                 Cancel
-              </button>
+              </button> */}
 
               <button className="btn btn-success" onClick={processEnvelope}>
                 Process Envelope

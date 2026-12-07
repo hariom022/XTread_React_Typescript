@@ -391,12 +391,12 @@ const MountingBatchModal = ({
 
             {/* FOOTER */}
             <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={onClose}>
+              {/* <button className="btn btn-secondary" onClick={onClose}>
                 Cancel
-              </button>
+              </button> */}
 
               <button className="btn btn-success" onClick={processMounting}>
-                Confirm Mounting
+                Process Mounting
               </button>
             </div>
           </div>

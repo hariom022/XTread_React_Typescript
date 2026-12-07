@@ -372,9 +372,9 @@ const CuringBatchMoldModal = ({
 
             {/* FOOTER */}
             <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={onClose}>
+              {/* <button className="btn btn-secondary" onClick={onClose}>
                 Cancel
-              </button>
+              </button> */}
 
               <button
                 className="btn btn-success"
