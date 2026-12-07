@@ -120,6 +120,7 @@ import CustomerRegionMappingPage from "./master-modules/customer-region-mapping/
 import PatternsPage from "./master-modules/pattern/page/PatternsPage";
 import MaterialConsumptionAuditTrailIndex from "./adminPortal/materialConsumptionAuditTrail/pages/MaterialConsumptionAuditTrailIndex";
 import MaterialConsumptionRequestDetailsPage from "./adminPortal/materialConsumptionAuditTrail/pages/MaterialConsumptionRequestDetailsPage";
+import BranchMaster from "./adminPortal/branchMaster/pages/BranchMaster";
 
 /* =========================================================
    AUTH INITIALIZER
@@ -449,6 +450,10 @@ function AppContent() {
                 <Route
                   path="/material-consumption-audit-trail/requests/:requestId"
                   element={<MaterialConsumptionRequestDetailsPage />}
+                />
+                <Route
+                  path="/branch-master"
+                  element={<BranchMaster />}
                 />
 
                 {/* =====================================
