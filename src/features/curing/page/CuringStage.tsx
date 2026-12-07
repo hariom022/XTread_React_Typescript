@@ -46,7 +46,7 @@ const CuringStage = () => {
     selectedMold,
     setSelectedMold,
 
-    availableRows,
+    availableBatches,
     allocatedRows,
 
     selectedAllocatedRow,
@@ -424,17 +424,27 @@ const CuringStage = () => {
   const [showMoldModal, setShowMoldModal] = useState(false);
   const [showCuringModal, setShowCuringModal] = useState(false);
 
-  const agricultureRows = useMemo(() => {
-    return availableRows.filter(
-      (item: any) => item.categoryName?.toLowerCase() === "agriculture",
-    );
-  }, [availableRows]);
+  const agricultureBatches = useMemo(() => {
+    return availableBatches
+      .map((batch) => ({
+        ...batch,
+        casings: batch.casings.filter(
+          (item) => item.categoryName?.toLowerCase() === "agriculture",
+        ),
+      }))
+      .filter((batch) => batch.casings.length > 0);
+  }, [availableBatches]);
 
-  const nonAgricultureRows = useMemo(() => {
-    return availableRows.filter(
-      (item: any) => item.categoryName?.toLowerCase() !== "agriculture",
-    );
-  }, [availableRows]);
+  const nonAgricultureBatches = useMemo(() => {
+    return availableBatches
+      .map((batch) => ({
+        ...batch,
+        casings: batch.casings.filter(
+          (item) => item.categoryName?.toLowerCase() !== "agriculture",
+        ),
+      }))
+      .filter((batch) => batch.casings.length > 0);
+  }, [availableBatches]);
 
   const isAutoclaveTab =
   activeAutoclaveTab === "Marangoni" ||
@@ -745,7 +755,7 @@ const CuringStage = () => {
       <CuringBatchModal
         show={showBatchModal}
         selectedAutoclave={selectedAutoclave}
-        availableRows={nonAgricultureRows}
+        availableBatches={nonAgricultureBatches}
         allocatedRows={allocatedRows}
         selectedAllocatedRow={selectedAllocatedRow}
         setSelectedAllocatedRow={setSelectedAllocatedRow}
@@ -754,20 +764,25 @@ const CuringStage = () => {
         loadCuring={handleLoadCuring}
         onClose={() => {
           resetModal();
-
           setShowBatchModal(false);
         }}
       />
+
       <CuringBatchMoldModal
         show={showMoldModal}
         selectedmold={selectedMold}
-        availableRows={agricultureRows}
+        availableBatches={agricultureBatches}
         allocatedRows={allocatedRows}
         selectedAllocatedRow={selectedAllocatedRow}
         setSelectedAllocatedRow={setSelectedAllocatedRow}
         removeFromPipe={removeFromPipe}
         loadCuring={handleLoadCuring}
-        loadMoldCuring={loadMoldCuring}
+        loadMoldCuring={async (rows, moldId) => {
+          await loadMoldCuring(rows, moldId);
+          await loadData();
+          resetModal();
+          setShowMoldModal(false);
+        }}
         onClose={() => {
           resetModal();
           setShowMoldModal(false);

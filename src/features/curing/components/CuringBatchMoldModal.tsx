@@ -1,29 +1,21 @@
-import { useMemo, useState, useEffect } from "react";
-
+import { useState, useEffect } from "react";
 import type {
   CuringRow,
+  CuringBatch,
   AllocatedPipeRow,
-  AutoclavePipe,
 } from "../type/curing.types";
 import curingServiceApi from "../service/curingServiceApi";
 
 interface Props {
   show: boolean;
-
   selectedmold: number | "";
-
-  availableRows: CuringRow[];
-
+  availableBatches: CuringBatch[];
   allocatedRows: AllocatedPipeRow[];
-
   selectedAllocatedRow: AllocatedPipeRow | null;
-
   setSelectedAllocatedRow: React.Dispatch<
     React.SetStateAction<AllocatedPipeRow | null>
   >;
-
   removeFromPipe: () => void;
-
   loadCuring: () => void;
   loadMoldCuring: (rows: CuringRow[], moldId: number) => void;
   onClose: () => void;
@@ -31,35 +23,24 @@ interface Props {
 
 const CuringBatchMoldModal = ({
   show,
-
   selectedmold,
-
-  availableRows,
-
-  allocatedRows,
-
-  selectedAllocatedRow,
-
-  setSelectedAllocatedRow,
-
-  removeFromPipe,
-
-  loadCuring,
+  availableBatches = [],
   loadMoldCuring,
   onClose,
 }: Props) => {
-  if (!show) return null;
-
   const [moldName, setMoldName] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMoldRows, setSelectedMoldRows] = useState<CuringRow[]>([]);
+  const [expandedBatches, setExpandedBatches] = useState<
+    Record<string, boolean>
+  >({});
+
   useEffect(() => {
-    const fetchPipes = async () => {
+    const fetchMoldName = async () => {
       try {
         if (!selectedmold) return;
 
         const moldResponse = await curingServiceApi.loadMold();
-
         const selected = moldResponse.data.data?.find(
           (x: any) => x.moldId === Number(selectedmold),
         );
@@ -70,31 +51,54 @@ const CuringBatchMoldModal = ({
       }
     };
 
-    fetchPipes();
+    fetchMoldName();
   }, [selectedmold]);
 
-  const filteredAvailableRows = availableRows.filter(
-    (item) =>
-      item.productionNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.tyreReferenceNumber
-        ?.toLowerCase()
-        .includes(searchTerm.toLowerCase()),
-  );
+  // Clear local selection when modal closes
+  useEffect(() => {
+    if (!show) {
+      setSelectedMoldRows([]);
+      setSearchTerm("");
+    }
+  }, [show]);
+
+  if (!show) return null;
+
+  const toggleBatch = (batchNumber: string) => {
+    setExpandedBatches((prev) => ({
+      ...prev,
+      [batchNumber]: !(prev[batchNumber] ?? true),
+    }));
+  };
+
+  const filteredBatches = availableBatches
+    .map((batch) => ({
+      ...batch,
+      casings: batch.casings.filter(
+        (item) =>
+          item.productionNumber
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          item.tyreReferenceNumber
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          batch.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase()),
+      ),
+    }))
+    .filter((batch) => batch.casings.length > 0 || searchTerm === "");
+
   return (
     <>
       <div className="modal fade show d-block">
-        <div className="modal-dialog modal-xl modal-dialog-centered">
+        <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
           <div className="modal-content">
             {/* HEADER */}
-
             <div className="modal-header bg-danger text-white">
               <h4 className="modal-title">CURING BATCH</h4>
-
               <button className="btn-close btn-close-white" onClick={onClose} />
             </div>
 
             {/* BODY */}
-
             <div className="modal-body">
               <div
                 className="d-flex justify-content-between align-items-center mb-3 px-3 py-2 rounded"
@@ -102,11 +106,10 @@ const CuringBatchMoldModal = ({
                   backgroundColor: "#e9f2ff",
                 }}
               >
-                <h5 className="fw-bold mb-0">Auto Clave - Casing Allocation</h5>
+                <h5 className="fw-bold mb-0">Mold - Casing Allocation</h5>
 
                 <div className="d-flex align-items-center gap-2">
                   <span className="fw-semibold">Staff Name</span>
-
                   <input
                     type="text"
                     className="form-control form-control-sm"
@@ -116,6 +119,7 @@ const CuringBatchMoldModal = ({
                   />
                 </div>
               </div>
+
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <div>
                   <b>{moldName}</b>
@@ -124,141 +128,233 @@ const CuringBatchMoldModal = ({
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Search Production No"
-                  style={{ width: "250px" }}
+                  placeholder="Search Production No / Ref / Batch"
+                  style={{ width: "280px" }}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
 
-              {/* TABLE 1 */}
+              {/* GROUPED AVAILABLE BATCHES */}
+              <div className="d-flex flex-column gap-3">
+                {filteredBatches.length === 0 ? (
+                  <div className="alert alert-secondary text-center">
+                    No available agriculture casings found.
+                  </div>
+                ) : (
+                  filteredBatches.map((batch) => {
+                    const isExpanded =
+                      expandedBatches[batch.batchNumber] ?? true;
+                    const {
+                      approved = 0,
+                      rejected = 0,
+                      pending = 0,
+                      behind = 0,
+                      isBatchFullyArrived = false,
+                    } = batch.stageSummary || {};
 
-              <table className="table table-bordered table-hover">
-                <thead className="table-light">
-                  <tr>
-                    <th>Checkbox</th>
-                    <th>Production Number</th>
-
-                    <th>Date</th>
-
-                    <th>Batch Number</th>
-
-                    <th>TyreRef Number</th>
-
-                    <th>Available @ Station / Batch</th>
-
-                    <th>TimeSinceBuilding</th>
-
-                    <th>Mounting Size</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredAvailableRows.map((item) => {
-                    const isSelected = selectedMoldRows.some(
-                      (x) => x.orderCasingId === item.orderCasingId,
-                    );
+                    const processedCount = approved + rejected;
+                    const total =
+                      batch.originalBatchSize || batch.casings.length;
+                    const progressPercent =
+                      total > 0 ? (processedCount / total) * 100 : 0;
 
                     return (
-                      <tr key={item.orderCasingId}>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedMoldRows((prev) => [...prev, item]);
-                              } else {
-                                setSelectedMoldRows((prev) =>
-                                  prev.filter(
+                      <div
+                        key={batch.batchNumber}
+                        className="border rounded bg-white shadow-sm overflow-hidden"
+                      >
+                        {/* BATCH GROUP HEADER */}
+                        <div
+                          onClick={() => toggleBatch(batch.batchNumber)}
+                          className="d-flex flex-wrap align-items-center justify-content-between px-3 py-2 border-bottom"
+                          style={{
+                            backgroundColor: "#fdf4f4",
+                            cursor: "pointer",
+                            userSelect: "none",
+                          }}
+                        >
+                          <div className="d-flex align-items-center gap-3">
+                            <span className="text-muted small">
+                              {isExpanded ? "▼" : "▶"}
+                            </span>
+                            <strong className="text-danger">
+                              {batch.batchNumber}
+                            </strong>
+
+                            <div
+                              className="progress"
+                              style={{
+                                width: "100px",
+                                height: "10px",
+                                backgroundColor: "#f59e0b",
+                              }}
+                            >
+                              <div
+                                className="progress-bar bg-success"
+                                style={{ width: `${progressPercent}%` }}
+                              />
+                            </div>
+
+                            <span className="small text-muted fw-semibold">
+                              {processedCount}/{total} processed
+                            </span>
+                          </div>
+
+                          <div className="d-flex flex-wrap align-items-center gap-3 small fw-semibold">
+                            <span className="text-success">
+                              ● {approved} Approved
+                            </span>
+                            <span className="text-danger">
+                              ● {rejected} Rejected
+                            </span>
+                            <span className="text-warning">
+                              ● {pending} Pending
+                            </span>
+                            <span
+                              style={{
+                                color: behind > 0 ? "#6f42c1" : "#6c757d",
+                              }}
+                              title="Casings still in previous stage"
+                            >
+                              ● {behind} Behind
+                            </span>
+
+                            {/* {isBatchFullyArrived ? (
+                              <span className="text-success">
+                                ✅ Fully Arrived
+                              </span>
+                            ) : (
+                              <span className="text-warning">
+                                ⏳ Partial Arrival ({behind} in prev stage)
+                              </span>
+                            )} */}
+                          </div>
+                        </div>
+
+                        {/* BATCH CASINGS TABLE */}
+                        {isExpanded && (
+                          <div className="table-responsive">
+                            <table className="table table-bordered table-hover mb-0">
+                              <thead className="table-light">
+                                <tr>
+                                  <th>Checkbox</th>
+                                  <th>Production Number</th>
+                                  <th>Date</th>
+                                  <th>TyreRef Number</th>
+                                  {/* <th>Available @ Station / Batch</th>
+                                  <th>TimeSinceBuilding</th> */}
+                                  <th>Mounting Size</th>
+                                </tr>
+                              </thead>
+
+                              <tbody>
+                                {batch.casings.map((item) => {
+                                  const isSelected = selectedMoldRows.some(
                                     (x) =>
-                                      x.orderCasingId !== item.orderCasingId,
-                                  ),
-                                );
-                              }
-                            }}
-                          />
-                        </td>
+                                      x.orderCasingId === item.orderCasingId,
+                                  );
 
-                        <td>{item.productionNumber}</td>
+                                  return (
+                                    <tr key={item.orderCasingId}>
+                                      <td>
+                                        <input
+                                          type="checkbox"
+                                          checked={isSelected}
+                                          onChange={(e) => {
+                                            if (e.target.checked) {
+                                              setSelectedMoldRows((prev) => [
+                                                ...prev,
+                                                item,
+                                              ]);
+                                            } else {
+                                              setSelectedMoldRows((prev) =>
+                                                prev.filter(
+                                                  (x) =>
+                                                    x.orderCasingId !==
+                                                    item.orderCasingId,
+                                                ),
+                                              );
+                                            }
+                                          }}
+                                        />
+                                      </td>
 
-                        <td>{new Date(item.orderDate).toLocaleDateString()}</td>
-
-                        <td>{item.batchNumber}</td>
-
-                        <td>{item.tyreReferenceNumber}</td>
-
-                        <td>-</td>
-
-                        <td>-</td>
-
-                        <td>{item.tyreSizeLabel}</td>
-                      </tr>
+                                      <td>{item.productionNumber}</td>
+                                      <td>
+                                        {new Date(
+                                          item.orderDate,
+                                        ).toLocaleDateString()}
+                                      </td>
+                                      <td>{item.tyreReferenceNumber}</td>
+                                      {/* <td>-</td>
+                                      <td>-</td> */}
+                                      <td>{item.tyreSizeLabel}</td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
                     );
-                  })}
-                </tbody>
-              </table>
+                  })
+                )}
+              </div>
 
-              {/* TABLE 2 */}
-
+              {/* TABLE 2: ALLOCATED CASINGS */}
               <h6 className="fw-bold mt-4"> Allocated Casings </h6>
               <table className="table table-bordered">
                 <thead className="table-light">
                   <tr>
                     <th>Checkbox</th>
-
                     <th>Production Number</th>
-
                     <th>Date</th>
-
                     <th>Batch Number</th>
-
                     <th>Tyre Ref Number</th>
-
-                    <th>Available @ Station / Batch</th>
-
-                    <th>TimeSinceBuilding</th>
-
-                    {/* <th>Chamber</th> */}
-
+                    {/* <th>Available @ Station / Batch</th>
+                    <th>TimeSinceBuilding</th> */}
                     <th>Mounting Size</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {selectedMoldRows.map((item) => (
-                    <tr key={item.orderCasingId}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={true}
-                          onChange={() => {
-                            setSelectedMoldRows((prev) =>
-                              prev.filter(
-                                (x) => x.orderCasingId !== item.orderCasingId,
-                              ),
-                            );
-                          }}
-                        />
+                  {selectedMoldRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="text-center text-muted">
+                        No casings selected yet
                       </td>
-
-                      <td>{item.productionNumber}</td>
-
-                      <td>{new Date(item.orderDate).toLocaleDateString()}</td>
-
-                      <td>{item.batchNumber}</td>
-
-                      <td>{item.tyreReferenceNumber}</td>
-
-                      <td>-</td>
-
-                      <td>-</td>
-
-                      {/* <td>{item.chamber}</td> */}
-
-                      <td>{item.tyreSizeLabel}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    selectedMoldRows.map((item) => (
+                      <tr key={item.orderCasingId}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={true}
+                            onChange={() => {
+                              setSelectedMoldRows((prev) =>
+                                prev.filter(
+                                  (x) =>
+                                    x.orderCasingId !== item.orderCasingId,
+                                ),
+                              );
+                            }}
+                          />
+                        </td>
+                        <td>{item.productionNumber}</td>
+                        <td>
+                          {new Date(item.orderDate).toLocaleDateString()}
+                        </td>
+                        <td>{item.batchNumber}</td>
+                        <td>{item.tyreReferenceNumber}</td>
+                        {/* <td>-</td>
+                        <td>-</td> */}
+                        <td>{item.tyreSizeLabel}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
 

@@ -19,14 +19,12 @@ const MountingStage = () => {
     fetchMountingOrders,
   } = useMountingIndexTable();
 
-  console.log("Mounting Rows:", mountingRows);
-
   /* =====================================================
         BATCH DATA
   ===================================================== */
 
   const {
-    availableRows,
+    availableBatches,
     allocatedRows,
     allocateMounting,
     removeFromMounting,
@@ -41,18 +39,14 @@ const MountingStage = () => {
         MODAL
   ===================================================== */
 
-  const [showBatchModal, setShowBatchModal] =
-    useState(false);
+  const [showBatchModal, setShowBatchModal] = useState(false);
 
   /* =====================================================
         INDEX TABLE SELECTION
   ===================================================== */
 
-  const [selectedRows, setSelectedRows] =
-    useState<number[]>([]);
-
-  const [processing, setProcessing] =
-    useState(false);
+  const [selectedRows, setSelectedRows] = useState<number[]>([]);
+  const [processing, setProcessing] = useState(false);
 
   /* =====================================================
         CREATE MOUNTING BATCH
@@ -60,7 +54,6 @@ const MountingStage = () => {
 
   const handleCreateMountingBatch = async () => {
     await fetchApprovedFromPreviousStage();
-
     setShowBatchModal(true);
   };
 
@@ -81,9 +74,7 @@ const MountingStage = () => {
     }
 
     await fetchMountingOrders();
-
     setShowBatchModal(false);
-
     resetModal();
 
     alert("Mounting Processed Successfully");
@@ -95,7 +86,6 @@ const MountingStage = () => {
 
   const closeBatchModal = () => {
     resetModal();
-
     setShowBatchModal(false);
   };
 
@@ -118,40 +108,20 @@ const MountingStage = () => {
         orderCasingIds: selectedRows,
       };
 
-      console.log(
-        "Approve Mounting Payload:",
-        payload
-      );
-
-      const response =
-        await mountingServiceApi.approveRejectMounting(
-          payload
-        );
-
-      console.log(
-        "Approve Mounting Response:",
-        response.data
-      );
-
+      await mountingServiceApi.approveRejectMounting(payload);
       await fetchMountingOrders();
-
       setSelectedRows([]);
 
       alert("Mounting Approved Successfully");
     } catch (error: any) {
-      console.error(
-        "Approve Mounting Error:",
-        error
-      );
+      console.error("Approve Mounting Error:", error);
 
       const message =
         error?.response?.data?.message ||
         (typeof error?.response?.data === "string"
           ? error.response.data
           : error?.response?.data
-            ? JSON.stringify(
-                error.response.data
-              )
+            ? JSON.stringify(error.response.data)
             : null) ||
         error?.message ||
         "Failed to approve mounting";
@@ -181,40 +151,20 @@ const MountingStage = () => {
         orderCasingIds: selectedRows,
       };
 
-      console.log(
-        "Reject Mounting Payload:",
-        payload
-      );
-
-      const response =
-        await mountingServiceApi.approveRejectMounting(
-          payload
-        );
-
-      console.log(
-        "Reject Mounting Response:",
-        response.data
-      );
-
+      await mountingServiceApi.approveRejectMounting(payload);
       await fetchMountingOrders();
-
       setSelectedRows([]);
 
       alert("Mounting Rejected Successfully");
     } catch (error: any) {
-      console.error(
-        "Reject Mounting Error:",
-        error
-      );
+      console.error("Reject Mounting Error:", error);
 
       const message =
         error?.response?.data?.message ||
         (typeof error?.response?.data === "string"
           ? error.response.data
           : error?.response?.data
-            ? JSON.stringify(
-                error.response.data
-              )
+            ? JSON.stringify(error.response.data)
             : null) ||
         error?.message ||
         "Failed to reject mounting";
@@ -231,30 +181,20 @@ const MountingStage = () => {
 
   return (
     <div className="container-fluid box mt-3">
-
-      {/* =================================================
-            HEADER
-      ================================================= */}
-
+      {/* HEADER */}
       <div
         className="d-flex justify-content-between"
         style={{
           alignItems: "center",
         }}
       >
-        {/* CREATE BATCH */}
-
         <button
           className="btn btn-primary p-4"
           onClick={handleCreateMountingBatch}
           disabled={processing}
         >
-          <strong>
-            Create Mounting Batch
-          </strong>
+          <strong>Create Mounting Batch</strong>
         </button>
-
-        {/* PAGE TITLE */}
 
         <div
           className="d-flex justify-content-center p-2"
@@ -266,13 +206,8 @@ const MountingStage = () => {
           <h3>Mounting Stage</h3>
         </div>
 
-        {/* INCIDENT */}
-
         <div className="d-flex justify-content-end">
-          <button
-            className="btn btn-danger"
-            disabled={processing}
-          >
+          <button className="btn btn-danger" disabled={processing}>
             Incident Report
           </button>
         </div>
@@ -280,10 +215,7 @@ const MountingStage = () => {
 
       <hr />
 
-      {/* =================================================
-            SEARCH
-      ================================================= */}
-
+      {/* SEARCH */}
       <div className="d-flex justify-content-end mb-3">
         <input
           className="form-control"
@@ -294,10 +226,7 @@ const MountingStage = () => {
         />
       </div>
 
-      {/* =================================================
-            INDEX TABLE
-      ================================================= */}
-
+      {/* INDEX TABLE */}
       {loading ? (
         <div
           className="d-flex justify-content-center align-items-center"
@@ -305,10 +234,7 @@ const MountingStage = () => {
             minHeight: "400px",
           }}
         >
-          <RingLoader
-            color="#b30815"
-            size={80}
-          />
+          <RingLoader color="#b30815" size={80} />
         </div>
       ) : (
         <MountingTable
@@ -318,27 +244,17 @@ const MountingStage = () => {
         />
       )}
 
-      {/* =================================================
-            APPROVE / REJECT
-      ================================================= */}
-
+      {/* APPROVE / REJECT */}
       <div className="row mt-3">
-
-        {/* APPROVE */}
-
         <div className="col-md-6">
           <button
             className="btn-approve w-100 border-0"
             onClick={handleApprove}
             disabled={processing}
           >
-            {processing
-              ? "Processing..."
-              : "APPROVED"}
+            {processing ? "Processing..." : "APPROVED"}
           </button>
         </div>
-
-        {/* REJECT */}
 
         <div className="col-md-6">
           <button
@@ -349,22 +265,16 @@ const MountingStage = () => {
             onClick={handleReject}
             disabled={processing}
           >
-            {processing
-              ? "Processing..."
-              : "REJECTED"}
+            {processing ? "Processing..." : "REJECTED"}
           </button>
         </div>
-
       </div>
 
-      {/* =================================================
-            MOUNTING BATCH MODAL
-      ================================================= */}
-
+      {/* MOUNTING BATCH MODAL */}
       <MountingBatchModal
         show={showBatchModal}
         selectedMountingSizeId={null}
-        availableRows={availableRows}
+        availableBatches={availableBatches}
         allocatedRows={allocatedRows}
         allocateMounting={allocateMounting}
         removeFromMounting={removeFromMounting}
@@ -372,26 +282,18 @@ const MountingStage = () => {
         onClose={closeBatchModal}
       />
 
-      {/* =================================================
-            PROCESSING OVERLAY
-      ================================================= */}
-
+      {/* PROCESSING OVERLAY */}
       {processing && (
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
           style={{
-            background:
-              "rgba(255,255,255,0.6)",
+            background: "rgba(255,255,255,0.6)",
             zIndex: 99999,
           }}
         >
-          <RingLoader
-            color="#b30815"
-            size={80}
-          />
+          <RingLoader color="#b30815" size={80} />
         </div>
       )}
-
     </div>
   );
 };
