@@ -202,6 +202,16 @@ const CollectionPage = ({
   const [materialValidationMessage, setMaterialValidationMessage] =
     useState("");
 
+
+  // RAW MATERIAL INVENTORY AVAILABILITY
+  const [isCheckingRawMaterial, setIsCheckingRawMaterial] = useState(false);
+
+  const [rawMaterialAvailability, setRawMaterialAvailability] =
+    useState<any>(null);
+
+  const [rawMaterialAvailabilityError, setRawMaterialAvailabilityError] =
+    useState("");
+
   // TYRE HISTORY
   const [showTyreHistory, setShowTyreHistory] = useState<boolean>(false);
 
@@ -413,6 +423,104 @@ const CollectionPage = ({
       cancelled = true;
     };
   }, [selectedTyreName, selectedPattern]);
+
+
+  useEffect(() => {
+    const treadPatternId = selectedPatternObj?.treadPatternId;
+    const width = Number(selectedWidth);
+
+    // Both Pattern and Width must be selected.
+    if (!treadPatternId || !selectedWidth || !Number.isFinite(width) || width <= 0) {
+      setRawMaterialAvailability(null);
+      setRawMaterialAvailabilityError("");
+      setIsCheckingRawMaterial(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const checkRawMaterialAvailability = async () => {
+      setIsCheckingRawMaterial(true);
+      setRawMaterialAvailability(null);
+      setRawMaterialAvailabilityError("");
+
+      try {
+        const response = await masterService.getRawMaterialAvailability(
+          treadPatternId,
+          width,
+        );
+
+        if (cancelled) return;
+
+        const result = response.data?.data;
+
+        if (response.data?.success !== true || !result) {
+          setRawMaterialAvailabilityError(
+            "Unable to check raw material availability. Please try again.",
+          );
+          return;
+        }
+
+        setRawMaterialAvailability(result);
+      } catch (error: unknown) {
+        if (cancelled) return;
+
+        const apiError = error as {
+          response?: {
+            status?: number;
+            data?: {
+              error?: {
+                code?: string;
+              };
+            };
+          };
+        };
+
+        const status = apiError?.response?.status;
+        const errorCode = apiError?.response?.data?.error?.code;
+
+        // Show understandable messages instead of backend exceptions.
+        if (status === 404 || errorCode === "NOT_FOUND") {
+          setRawMaterialAvailabilityError(
+            "No active raw material variant was found for this pattern and width.",
+          );
+        } else if (
+          status === 409 ||
+          errorCode === "AMBIGUOUS_VARIANT"
+        ) {
+          setRawMaterialAvailabilityError(
+            "Multiple raw material variants match this pattern and width. Please contact the administrator.",
+          );
+        } else if (status === 400 || errorCode === "VALIDATION_ERROR") {
+          setRawMaterialAvailabilityError(
+            "Invalid pattern or width selection. Please select them again.",
+          );
+        } else if (!error || !apiError.response) {
+          setRawMaterialAvailabilityError(
+            "Unable to connect to the server. Please check your internet connection and try again.",
+          );
+        } else {
+          setRawMaterialAvailabilityError(
+            "Unable to check raw material availability at the moment. Please try again later.",
+          );
+        }
+
+        // Technical details should only be available in the developer console.
+        console.error("Raw material availability check failed:", error);
+      } finally {
+        if (!cancelled) {
+          setIsCheckingRawMaterial(false);
+        }
+      }
+    };
+
+    void checkRawMaterialAvailability();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPatternObj?.treadPatternId, selectedWidth]);
+
   // =========================================================
   // LOADERS
   // =========================================================
@@ -1526,6 +1634,9 @@ const CollectionPage = ({
                 isValidatingMaterial={isValidatingMaterial}
                 isFinishedMaterialValid={isFinishedMaterialValid}
                 materialValidationMessage={materialValidationMessage}
+                isCheckingRawMaterial={isCheckingRawMaterial}
+                rawMaterialAvailability={rawMaterialAvailability}
+                rawMaterialAvailabilityError={rawMaterialAvailabilityError}
               />
             </div>
           </div>

@@ -147,6 +147,25 @@ interface RetreadFormProps {
   isValidatingMaterial: boolean;
   isFinishedMaterialValid: boolean | null;
   materialValidationMessage: string;
+
+  //Validate Raw Material Availability
+  isCheckingRawMaterial: boolean;
+  rawMaterialAvailability: RawMaterialAvailability | null;
+  rawMaterialAvailabilityError: string;
+}
+
+
+interface RawMaterialAvailability {
+  treadPatternId: number;
+  treadPatternVariantId: number;
+  width: number;
+  sapCode: string;
+  sapDescription: string;
+  hasInventoryRecord: boolean;
+  isAvailable: boolean;
+  availableQuantity: number;
+  unitOfMeasure: string | null;
+  plants: any[];
 }
 
 const RetreadForm: React.FC<RetreadFormProps> = ({
@@ -252,6 +271,9 @@ const RetreadForm: React.FC<RetreadFormProps> = ({
   isValidatingMaterial,
   isFinishedMaterialValid,
   materialValidationMessage,
+  isCheckingRawMaterial,
+  rawMaterialAvailability,
+  rawMaterialAvailabilityError,
 }) => {
   return (
     <div className="truck-retread-form">
@@ -755,7 +777,8 @@ const RetreadForm: React.FC<RetreadFormProps> = ({
 
           {!isValidatingMaterial && isFinishedMaterialValid === true && (
             <small className="text-success d-block mt-1">
-              Finished material is available..
+              <i className="bi bi-check-circle-fill me-1" />
+              Finished material is available.
             </small>
           )}
 
@@ -779,12 +802,8 @@ const RetreadForm: React.FC<RetreadFormProps> = ({
               const selectedVariant = selectedPatternObj?.variants.find(
                 (v: PatternVariant) => v.width === Number(width),
               );
-              console.log("Selected Variant", selectedVariant);
-
-              console.log("Variant Id", selectedVariant?.treadPatternVariantId);
 
               setSelectedWidth(width);
-
               setSelectedVariantId(selectedVariant?.treadPatternVariantId);
             }}
             disabled={!selectedPattern}
@@ -797,7 +816,50 @@ const RetreadForm: React.FC<RetreadFormProps> = ({
               </option>
             ))}
           </select>
+
+          {/* Raw Material Availability */}
+          {isCheckingRawMaterial && (
+            <small className="text-muted d-block mt-2">
+              <span
+                className="spinner-border spinner-border-sm me-2"
+                role="status"
+              />
+              Checking raw material availability...
+            </small>
+          )}
+
+          {!isCheckingRawMaterial && rawMaterialAvailabilityError && (
+            <small className="text-danger d-block mt-2">
+              <i className="bi bi-exclamation-circle me-1" />
+              {rawMaterialAvailabilityError}
+            </small>
+          )}
+
+          {!isCheckingRawMaterial &&
+            !rawMaterialAvailabilityError &&
+            rawMaterialAvailability && (
+              rawMaterialAvailability.isAvailable ? (
+                <small className="text-success d-block mt-2">
+                  <i className="bi bi-check-circle-fill me-1" />
+
+                  Raw material available:{" "}
+                  {Number(
+                    rawMaterialAvailability.availableQuantity
+                  ).toFixed(3)}{" "}
+                  {rawMaterialAvailability.unitOfMeasure || ""}
+                </small>
+              ) : (
+                <small className="text-danger d-block mt-2">
+                  {/* <i className="bi bi-exclamation-triangle-fill me-1" /> */}
+
+                  {rawMaterialAvailability.hasInventoryRecord
+                    ? "Raw material is currently out of stock."
+                    : "Raw material inventory is not available."}
+                </small>
+              )
+            )}
         </div>
+
 
         {/* Brand */}
         <div className="col-md-3">

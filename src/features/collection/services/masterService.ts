@@ -53,7 +53,7 @@ const masterService = {
       data,
     ),
 
-    
+
   addCasingToOrder: (orderNumber: string, data: unknown) =>
     api.post(`/orders/${encodeURIComponent(orderNumber)}/casings`, data),
 
@@ -61,12 +61,26 @@ const masterService = {
     api.delete(`/orders/${orderNumber}/casings/${orderCasingId}`),
 
   validateFinishedMaterial: (tyreSize: string, pattern: string) =>
-  api.get(
-    `/materials/validate-finished-material?${new URLSearchParams({
-      tyreSize,
-      pattern,
-    }).toString()}`,
-  ),
+    api.get(
+      `/materials/validate-finished-material?${new URLSearchParams({
+        tyreSize,
+        pattern,
+      }).toString()}`,
+    ),
+
+
+  // Check raw material inventory availability for selected pattern and width
+  getRawMaterialAvailability: (
+    treadPatternId: number,
+    width: number,
+  ) =>
+    api.get("/materials/inventory/availability", {
+      params: {
+        treadPatternId,
+        width,
+      },
+    }),
+
 };
 
 export default masterService;

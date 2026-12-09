@@ -77,6 +77,7 @@ export const usePatterns = (
     override,
   ]);
 
+
   const handlePatternChange = (
     e: React.ChangeEvent<HTMLSelectElement>
   ) => {
@@ -84,47 +85,56 @@ export const usePatterns = (
 
     setSelectedPattern(value);
 
+    // Reset previous width and variant selection.
+    setSelectedWidth("");
+    setSelectedVariantId(0);
+
     const selected = patterns.find(
       (p) => p.patternName === value
     );
 
-    if (!selected) return;
+    if (!selected) {
+      setSelectedPatternObj(null);
+      setBrand("");
+      setPatternClass("");
+      setWidths([]);
+      return;
+    }
 
     setSelectedPatternObj(selected);
 
     setBrand(selected.brand);
 
-    setPatternClass(
-      selected.tyreClassificationName
-    );
+    setPatternClass(selected.tyreClassificationName);
 
     setWidths(
       selected.variants.map((v) => v.width)
     );
   };
 
+
   return {
-  patterns,
-  widths,
+    patterns,
+    widths,
 
-  selectedPattern,
-  setSelectedPattern,
+    selectedPattern,
+    setSelectedPattern,
 
-  selectedPatternObj,
-  setSelectedPatternObj,
+    selectedPatternObj,
+    setSelectedPatternObj,
 
-  selectedWidth,
-  setSelectedWidth,
+    selectedWidth,
+    setSelectedWidth,
 
-  selectedVariantId,
-  setSelectedVariantId,
+    selectedVariantId,
+    setSelectedVariantId,
 
-  brand,
-  setBrand,
+    brand,
+    setBrand,
 
-  patternClass,
-  setPatternClass,
+    patternClass,
+    setPatternClass,
 
-  handlePatternChange,
-};
+    handlePatternChange,
+  };
 };
