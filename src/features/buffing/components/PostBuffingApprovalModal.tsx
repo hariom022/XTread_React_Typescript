@@ -148,17 +148,17 @@ const PostBuffingApprovalModal = ({
   setPostChecklistSaved,
   casingDetails,
 }: Props) => {
-const user = useAuthStore((state) => state.user);
+  const user = useAuthStore((state) => state.user);
   useEffect(() => {
-  if (
-    casingDetails?.retreadDetail?.treadPatternVariantId &&
-    patternVariants.length > 0
-  ) {
-    setSelectedPostVariantId(
-      casingDetails.retreadDetail.treadPatternVariantId
-    );
-  }
-}, [casingDetails, patternVariants]);
+    if (
+      casingDetails?.retreadDetail?.treadPatternVariantId &&
+      patternVariants.length > 0
+    ) {
+      setSelectedPostVariantId(
+        casingDetails.retreadDetail.treadPatternVariantId
+      );
+    }
+  }, [casingDetails, patternVariants]);
 
   return (
     <div
@@ -219,7 +219,7 @@ const user = useAuthStore((state) => state.user);
                 <div>{casingDetails?.retreadDetail?.patternName}</div>
               </div>
 
-               <div className="col">
+              <div className="col">
                 <strong>ReApproved Pattern</strong>
                 <div>-</div>
               </div>
@@ -227,7 +227,7 @@ const user = useAuthStore((state) => state.user);
 
             {/* MATERIAL */}
 
-            <div className="panel-box mb-1">
+            {/* <div className="panel-box mb-1">
               <div className="box-title">MATERIAL AVAILABILITY</div>
 
               <div className="panel-body p-1">
@@ -244,24 +244,10 @@ const user = useAuthStore((state) => state.user);
                     <span className="value-box text-danger small">0</span>
                   </div>
 
-                  <div className="col-md-3">
-                    <select
-                      className="form-select form-select-sm"
-                      value={machineId}
-                      onChange={(e) => setMachineId(Number(e.target.value))}
-                    >
-                      <option value="">Machine Selection</option>
-
-                      {machines.map((item) => (
-                        <option key={item.machineId} value={item.machineId}>
-                          {item.machineName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  
                 </div>
               </div>
-            </div>
+            </div> */}
 
             {/* RECORD */}
             <div className="panel-box mb-1">
@@ -310,11 +296,53 @@ const user = useAuthStore((state) => state.user);
                       checked={override}
                       onChange={(e) => setOverride(e.target.checked)}
                     />
-                    <label className="form-label mt-2 ms-1">Override Circumference</label>
+                    <label className="form-label mt-2 ms-1"><b>Override Circumference</b></label>
+                  </div>
+                  <div className="row mb-2">
+                    <div className="col-md-6">
+                      
+                      <label>Machine Selection</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={machineId}
+                        onChange={(e) => setMachineId(Number(e.target.value))}
+                      >
+                        <option value="" disabled>Select Machine</option>
+
+                        {machines.map((item) => (
+                          <option key={item.machineId} value={item.machineId}>
+                            {item.machineName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="col-md-6">
+                      <label>Damage Level</label>
+
+                      <select
+                        className="form-select"
+                        value={damageLevelId}
+                        onChange={(e) =>
+                          setDamageLevelId(Number(e.target.value))
+                        }
+                      >
+                        <option value="" disabled>Select Damage Level</option>
+
+                        {damageLevels.map((item) => (
+                          <option
+                            key={item.damageLevelId}
+                            value={item.damageLevelId}
+                          >
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
-                  <div className="row">
-                    <div className="col-md-3">
+                  <div className="row mb-2">
+                    <div className="col-md-4">
                       <label>Pattern</label>
 
                       <input
@@ -324,7 +352,7 @@ const user = useAuthStore((state) => state.user);
                       />
                     </div>
 
-                    <div className="col-md-3">
+                    <div className="col-md-4">
                       <label>Crown Width</label>
 
                       <select
@@ -347,7 +375,7 @@ const user = useAuthStore((state) => state.user);
                       </select>
                     </div>
 
-                    <div className="col-md-2">
+                    <div className="col-md-4">
                       <label>Circumference</label>
 
                       <input
@@ -359,28 +387,6 @@ const user = useAuthStore((state) => state.user);
                       />
                     </div>
 
-                    <div className="col-md-4">
-                      <label>Damage Level</label>
-
-                      <select
-                        className="form-select"
-                        value={damageLevelId}
-                        onChange={(e) =>
-                          setDamageLevelId(Number(e.target.value))
-                        }
-                      >
-                        <option value="">Select Damage Level</option>
-
-                        {damageLevels.map((item) => (
-                          <option
-                            key={item.damageLevelId}
-                            value={item.damageLevelId}
-                          >
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
                   </div>
 
                   <div className="row mt-1 align-items-stretch">
@@ -404,7 +410,7 @@ const user = useAuthStore((state) => state.user);
                       <label className="form-label invisible">Checklist</label>
 
                       <button
-                      style={{ width: "100%" }}
+                        style={{ width: "100%" }}
                         className="open-checklist-btn btn btn-primary flex-grow-1"
                         onClick={() => setShowPostChecklist(true)}
                       >
@@ -420,11 +426,11 @@ const user = useAuthStore((state) => state.user);
                 {/* <label>Rejection Reason</label> */}
 
                 <select
-                  className="form-select mt-1 mb-1"
+                  className="form-select mt-1 mb-5"
                   value={postRejectReason}
                   onChange={(e) => setPostRejectReason(e.target.value)}
                 >
-                  <option value="">Select Rejection Reason</option>
+                  <option value="" disabled>Select Rejection Reason</option>
 
                   {postBuffingReasons.map((item) => (
                     <option key={item.rejectionReasonId} value={item.rejectionReasonId}>
@@ -434,7 +440,7 @@ const user = useAuthStore((state) => state.user);
                 </select>
 
                 <button
-                  className="btn btn-reject w-100 mb-1"
+                  className="btn btn-reject w-100 mb-1 mt-5"
                   onClick={handleReject}
                   disabled={loading}
                 >
