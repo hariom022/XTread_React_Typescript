@@ -2,6 +2,7 @@ import PreBuffingChecklist from "../components/PreBuffingCheckList";
 import type { OrderCasingDetails } from "../../../shared/types/OrderCasingDetails";
 import { RingLoader } from "react-spinners";
 import { useAuthStore } from "../../auth/store/authStore";
+import type { RubberCasingCapacity } from "../types/preBuffingTypes"
 
 interface Variant {
   treadPatternVariantId: number;
@@ -96,6 +97,11 @@ interface Props {
   isValidatingMaterial: boolean;
   isFinishedMaterialValid: boolean | null;
   materialValidationMessage: string;
+  rubberCapacity: RubberCasingCapacity | null;
+
+  isLoadingRubberCapacity: boolean;
+
+  rubberCapacityError: string;
 }
 
 const PreBuffingApprovalModal = ({
@@ -145,6 +151,9 @@ const PreBuffingApprovalModal = ({
   isValidatingMaterial,
   isFinishedMaterialValid,
   materialValidationMessage,
+  rubberCapacity,
+  isLoadingRubberCapacity,
+  rubberCapacityError,
 }: Props) => {
   const user = useAuthStore((state) => state.user);
 
@@ -158,9 +167,8 @@ const PreBuffingApprovalModal = ({
       >
         <div className="modal-dialog modal-xl modal-dialog-centered">
           <div
-            className={`modal-content prebuffer-modal ${
-              showChecklist ? "blur-approval-modal" : ""
-            }`}
+            className={`modal-content prebuffer-modal ${showChecklist ? "blur-approval-modal" : ""
+              }`}
           >
             {/* HEADER */}
 
@@ -216,39 +224,126 @@ const PreBuffingApprovalModal = ({
                 <div className="row g-1">
                   {/* LEFT PANEL */}
                   <div className="col-md-6 ">
+
                     <div className="panel-box">
                       <div className="panel-header small fw-bold">
                         MATERIAL AVAILABILITY
                       </div>
 
                       <div className="panel-body p-1">
+
                         <div className="d-flex align-items-center justify-content-between gap-1 flex-wrap">
+
                           {/* Available KGs */}
                           <div className="d-flex align-items-center gap-1">
-                            <small className="fw-bold">Available KGs</small>
+                            <small className="fw-bold">
+                              Available KGs
+                            </small>
+
                             <span className="value-box text-danger small">
-                              4,584.95
+                              {isLoadingRubberCapacity
+                                ? "Loading..."
+                                : rubberCapacity
+                                  ? `${rubberCapacity.availableQuantity.toLocaleString(
+                                    "en-IN",
+                                    {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    }
+                                  )} ${rubberCapacity.unitOfMeasure || "KG"}`
+                                  : "--"}
                             </span>
                           </div>
 
                           {/* Approx Casings */}
                           <div className="d-flex align-items-center gap-1">
-                            <small className="fw-bold">Approx. Casings</small>
+                            <small className="fw-bold">
+                              Approx. Casings
+                            </small>
+
                             <span className="value-box text-danger small">
-                              371
+                              {isLoadingRubberCapacity
+                                ? "Loading..."
+                                : rubberCapacity
+                                  ? rubberCapacity.totalCasingCapacity
+                                  : "--"}
                             </span>
                           </div>
 
-                          {/* Helper text */}
+                          {/* Rubber Consumption */}
                           <div className="small text-muted">
-                            Rubber/KG: <b>12.38</b>
+                            Rubber/KG:{" "}
+                            <b>
+                              {rubberCapacity
+                                ? rubberCapacity.kgPerMetre.toFixed(3)
+                                : "--"}
+                            </b>
+
                             <em className="ms-2 d-none d-md-inline">
-                              (* Estimated with circumference of 3,000)
+                              (* Estimated with circumference of{" "}
+                              {rubberCapacity
+                                ? rubberCapacity.averageCircumferenceMm.toLocaleString(
+                                  "en-IN"
+                                )
+                                : "--"} mm)
                             </em>
                           </div>
+
                         </div>
+
+                        {/* Loading Message */}
+                        {isLoadingRubberCapacity && (
+                          <div className="small text-primary mt-2">
+                            Calculating material availability...
+                          </div>
+                        )}
+
+                        {/* API Error Message */}
+                        {!isLoadingRubberCapacity &&
+                          rubberCapacityError && (
+                            <div className="small text-danger mt-2">
+                              {rubberCapacityError}
+                            </div>
+                          )}
+
+                        {/* No Inventory Record */}
+                        {!isLoadingRubberCapacity &&
+                          rubberCapacity &&
+                          !rubberCapacity.hasInventoryRecord && (
+                            <div className="small text-warning mt-2">
+                              No rubber inventory record found for this pattern and width.
+                            </div>
+                          )}
+
+                        {/* Additional Capacity Details */}
+                        {rubberCapacity && (
+                          <div className="small text-muted mt-2">
+
+                            Rubber required per casing:{" "}
+                            <b>
+                              {rubberCapacity.rubberKgPerCasing.toFixed(3)} KG
+                            </b>
+
+                            {" | "}
+
+                            Existing Casings:{" "}
+                            <b>
+                              {rubberCapacity.existingCasingCount}
+                            </b>
+
+                            {" | "}
+
+                            Remaining Casings:{" "}
+                            <b>
+                              {rubberCapacity.remainingCasingCapacity}
+                            </b>
+
+                          </div>
+                        )}
+
                       </div>
                     </div>
+
                   </div>
 
                   {/* Right PANEL */}

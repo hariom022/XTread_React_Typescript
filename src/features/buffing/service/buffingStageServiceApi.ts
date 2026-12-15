@@ -49,6 +49,18 @@ const buffingStageServiceApi = {
         pattern,
       }).toString()}`,
     ),
+
+
+  // Get Rubber Casing Capacity
+  getRubberCasingCapacity: (data: {
+    treadPatternVariantId: number;
+    tyreSizeId: number;
+  }) =>
+    api.post(
+      "/materials/inventory/rubber-casing-capacity",
+      data
+    ),
+
 };
 
 export default buffingStageServiceApi;

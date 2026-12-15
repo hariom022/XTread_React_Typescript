@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import buffingStageServiceApi from "../service/buffingStageServiceApi";
 import { PRE_BUFFING_CHECKLIST } from "../constants/preBuffingCheckList";
 import { getPreBuffingErrorMessage } from "../utils/preBuffingErrorHandler";
-
+import type { RubberCasingCapacity } from "../types/preBuffingTypes";
 interface Variant {
   treadPatternVariantId: number;
   width: string;
@@ -39,6 +39,15 @@ const usePreBuffingApproveModal = ({
   onClose,
 }: Props) => {
   const [loading, setLoading] = useState(false);
+  // Rubber Casing Capacity
+  const [rubberCapacity, setRubberCapacity] =
+    useState<RubberCasingCapacity | null>(null);
+
+  const [isLoadingRubberCapacity, setIsLoadingRubberCapacity] =
+    useState(false);
+
+  const [rubberCapacityError, setRubberCapacityError] =
+    useState("");
 
   const [reason, setReason] = useState("");
   const [holdReason, setHoldReason] = useState("");
@@ -111,6 +120,11 @@ const usePreBuffingApproveModal = ({
     setIsValidatingMaterial(false);
     setIsFinishedMaterialValid(null);
     setMaterialValidationMessage("");
+
+    // Reset Rubber Capacity
+    setRubberCapacity(null);
+    setIsLoadingRubberCapacity(false);
+    setRubberCapacityError("");
   };
 
   const fetchRejectionReasons = async () => {
@@ -144,6 +158,67 @@ const usePreBuffingApproveModal = ({
       console.error(error);
     }
   };
+
+
+  const fetchRubberCasingCapacity = async (
+    treadPatternVariantId: number,
+    tyreSizeId: number
+  ) => {
+    // Validate required IDs
+    if (
+      !Number.isFinite(treadPatternVariantId) ||
+      treadPatternVariantId <= 0 ||
+      !Number.isFinite(tyreSizeId) ||
+      tyreSizeId <= 0
+    ) {
+      setRubberCapacity(null);
+      setRubberCapacityError(
+        "Unable to calculate material availability because pattern variant or tyre size is missing."
+      );
+      return;
+    }
+
+    try {
+      setIsLoadingRubberCapacity(true);
+      setRubberCapacity(null);
+      setRubberCapacityError("");
+
+      const response =
+        await buffingStageServiceApi.getRubberCasingCapacity({
+          treadPatternVariantId,
+          tyreSizeId,
+        });
+
+      if (
+        response.data?.success === true &&
+        response.data?.data
+      ) {
+        setRubberCapacity(response.data.data);
+      } else {
+        setRubberCapacity(null);
+        setRubberCapacityError(
+          "Unable to calculate material availability. Please try again."
+        );
+      }
+    } catch (error: unknown) {
+      console.error(
+        "Rubber Casing Capacity API Error:",
+        error
+      );
+
+      setRubberCapacity(null);
+
+      setRubberCapacityError(
+        getPreBuffingErrorMessage(
+          error,
+          "Unable to fetch material availability. Please try again."
+        )
+      );
+    } finally {
+      setIsLoadingRubberCapacity(false);
+    }
+  };
+
 
   useEffect(() => {
     fetchRejectionReasons();
@@ -311,67 +386,67 @@ const usePreBuffingApproveModal = ({
     }
   };
 
- const checkFinishedMaterial = async (
-  tyreSize: string,
-  patternName: string,
-) => {
-  if (!tyreSize || !patternName) {
-    setIsFinishedMaterialValid(null);
-    setMaterialValidationMessage("");
-    return;
-  }
-
-  try {
-    setIsValidatingMaterial(true);
-    setIsFinishedMaterialValid(null);
-    setMaterialValidationMessage("");
-
-    const response =
-      await buffingStageServiceApi.validateFinishedMaterial(
-        tyreSize,
-        patternName,
-      );
-
-    const result = response.data;
-
-    console.log("Finished Material Response:", result);
-
-    // API success response: { success: true, data: true, error: null }
-    if (result?.success === true && result?.data === true) {
-      setIsFinishedMaterialValid(true);
-      setMaterialValidationMessage(
-        "Finished material validated successfully.",
-      );
-    } else {
-      setIsFinishedMaterialValid(false);
-      setMaterialValidationMessage(
-        `No finished material (ZFER) found for tyre size ${tyreSize} and pattern ${patternName}.`,
-      );
+  const checkFinishedMaterial = async (
+    tyreSize: string,
+    patternName: string,
+  ) => {
+    if (!tyreSize || !patternName) {
+      setIsFinishedMaterialValid(null);
+      setMaterialValidationMessage("");
+      return;
     }
-  } catch (error: unknown) {
-    console.error("Finished material validation failed:", error);
 
-    // API failure response: HTTP 404 with error.message
-    const apiMessage =
-      (error as {
-        response?: {
-          data?: {
-            error?: {
-              message?: string;
+    try {
+      setIsValidatingMaterial(true);
+      setIsFinishedMaterialValid(null);
+      setMaterialValidationMessage("");
+
+      const response =
+        await buffingStageServiceApi.validateFinishedMaterial(
+          tyreSize,
+          patternName,
+        );
+
+      const result = response.data;
+
+      console.log("Finished Material Response:", result);
+
+      // API success response: { success: true, data: true, error: null }
+      if (result?.success === true && result?.data === true) {
+        setIsFinishedMaterialValid(true);
+        setMaterialValidationMessage(
+          "Finished material validated successfully.",
+        );
+      } else {
+        setIsFinishedMaterialValid(false);
+        setMaterialValidationMessage(
+          `No finished material (ZFER) found for tyre size ${tyreSize} and pattern ${patternName}.`,
+        );
+      }
+    } catch (error: unknown) {
+      console.error("Finished material validation failed:", error);
+
+      // API failure response: HTTP 404 with error.message
+      const apiMessage =
+        (error as {
+          response?: {
+            data?: {
+              error?: {
+                message?: string;
+              };
             };
           };
-        };
-      })?.response?.data?.error?.message;
+        })?.response?.data?.error?.message;
 
-    setIsFinishedMaterialValid(false);
-    setMaterialValidationMessage(
-      apiMessage ||
+      setIsFinishedMaterialValid(false);
+      setMaterialValidationMessage(
+        apiMessage ||
         `No finished material (ZFER) found for tyre size ${tyreSize} and pattern ${patternName}.`,
-    );
-  } finally {
-    setIsValidatingMaterial(false);
-  }
-};
+      );
+    } finally {
+      setIsValidatingMaterial(false);
+    }
+  };
 
   return {
     reason,
@@ -426,6 +501,11 @@ const usePreBuffingApproveModal = ({
     isValidatingMaterial,
     isFinishedMaterialValid,
     materialValidationMessage,
+
+    fetchRubberCasingCapacity,
+    rubberCapacity,
+    isLoadingRubberCapacity,
+    rubberCapacityError,
   };
 };
 

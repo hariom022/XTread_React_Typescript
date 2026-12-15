@@ -103,24 +103,49 @@ const BuffingStage = () => {
           OPEN PRE MODAL
     =================================== */
 
+
   const openPreApprovalModal = async (item: PreBuffingRow) => {
     try {
       setLoading(true);
-      const response = await buffingStageServiceApi.getOrderCasingById(item.id);
+
+      // Fetch casing details
+      const response =
+        await buffingStageServiceApi.getOrderCasingById(item.id);
 
       const casing = response.data.data;
 
+      // Store casing details
       setSelectedPreCasing(casing);
-
       setSelectedPreItem(item);
 
+      // Fetch suggested patterns
       await preApproval.fetchSuggestedPatterns(item.id);
 
+      // Open approval modal
       if (preModalRef.current) {
         new Modal(preModalRef.current).show();
       }
+
+      // Get required IDs from casing details
+      const treadPatternVariantId = Number(
+        casing.retreadDetail?.treadPatternVariantId
+      );
+
+      const tyreSizeId = Number(
+        casing.tyreSize?.tyreSizeId
+      );
+
+      // Fetch rubber casing capacity
+      await preApproval.fetchRubberCasingCapacity(
+        treadPatternVariantId,
+        tyreSizeId
+      );
+
     } catch (error) {
-      console.error(error);
+      console.error(
+        "Open Pre-Buffing Approval Error:",
+        error
+      );
     } finally {
       setLoading(false);
     }
@@ -232,9 +257,8 @@ const BuffingStage = () => {
 
       <div className="d-flex gap-2 mb-3">
         <button
-          className={`btn ${
-            activeTab === "pre" ? "btn-primary" : "btn-outline-primary"
-          }`}
+          className={`btn ${activeTab === "pre" ? "btn-primary" : "btn-outline-primary"
+            }`}
           onClick={() => setActiveTab("pre")}
         >
           PRE BUFFING
@@ -248,9 +272,8 @@ const BuffingStage = () => {
           POST BUFFING
         </button> */}
         <button
-          className={`btn ${
-            activeTab === "post" ? "btn-primary" : "btn-outline-primary"
-          }`}
+          className={`btn ${activeTab === "post" ? "btn-primary" : "btn-outline-primary"
+            }`}
           onClick={async () => {
             setLoading(true);
 
@@ -293,7 +316,7 @@ const BuffingStage = () => {
           selected={selectedPreItem}
           casingDetails={selectedPreCasing}
           {...preApproval}
-          
+
         />
       )}
 

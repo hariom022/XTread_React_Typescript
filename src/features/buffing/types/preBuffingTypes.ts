@@ -46,3 +46,21 @@ export interface PreBuffingRow {
   originalBatch?: any;
   originalCasing?: any;
 }
+
+
+export interface RubberCasingCapacity {
+  treadPatternId: number;
+  treadPatternVariantId: number;
+  tyreSizeId: number;
+  sapCode: string;
+  sapDescription: string;
+  kgPerMetre: number;
+  averageCircumferenceMm: number;
+  rubberKgPerCasing: number;
+  availableQuantity: number;
+  unitOfMeasure: string | null;
+  hasInventoryRecord: boolean;
+  totalCasingCapacity: number;
+  existingCasingCount: number;
+  remainingCasingCapacity: number;
+}
